@@ -3,19 +3,31 @@ import { Camera } from '../camera/Camera';
 import { DebugPanel, type DebugSection } from '../dev/DebugPanel';
 import { SCENARIOS } from '../dev/jutsuScenarios';
 import { ScenarioPlayer } from '../dev/scenarios';
+import { forDisplay } from '../dev/seals';
 import { MASK_H, MASK_W, SCENE_H, SCENE_W, SynthScene } from '../dev/synthScene';
+import { timingFor } from '../gestures/config';
+import {
+  ALL_JUTSU,
+  GestureEngine,
+  type FaceModelState,
+  type GestureEvent,
+  type GestureFrame,
+} from '../gestures/GestureEngine';
 import type { HandObservation, RawHand } from '../gestures/types';
+import { downloadJson, LandmarkRecorder } from '../input/LandmarkRecorder';
 import type { HandSource } from '../input/HandSource';
 import { MediaPipeSource } from '../input/MediaPipeSource';
 import { HandNormalizer } from '../input/normalize';
 import { SyntheticSource } from '../input/SyntheticSource';
 import { BackgroundPlate } from '../render/BackgroundPlate';
-import { type CoverMap, coverMap } from '../render/coords';
+import { type CoverMap, coverMap, toScreen } from '../render/coords';
 import { FrameHistory } from '../render/FrameHistory';
 import { PersonMask } from '../render/PersonMask';
 import { AutoQuality, TIERS, type Tier, detectDevice, initialTier } from '../render/quality';
 import { Renderer, webgl2Available } from '../render/Renderer';
+import { Hud } from '../ui/hud';
 import { SkeletonOverlay } from '../ui/skeleton';
+import { Emitter } from './events';
 import type { LoadStage } from '../ui/startScreen';
 import type { Toaster } from '../ui/toast';
 import { AppError, type ErrorKind } from '../ui/errors';
@@ -119,6 +131,16 @@ export class Engine {
   lastError: string | null = null;
   segmentationAvailable = false;
   private captureRequests: ((c: HTMLCanvasElement) => void)[] = [];
+  readonly gestures = new GestureEngine();
+  frame: GestureFrame | null = null;
+  /** Jutsu activations / releases, for the shell (titles, mastery, exam, tutorial, sound). */
+  readonly events = new Emitter<{ jutsu: GestureEvent; frame: GestureFrame }>();
+  faceModel: FaceModelState = env.sim ? (env.noFace ? 'failed' : 'ready') : 'loading';
+  private readonly hud: Hud;
+  private readonly recorder = new LandmarkRecorder();
+  /** Phase/sub changes of every jutsu (debug + E2E). */
+  readonly transitions: { id: string; phase: string; sub: string; t: number }[] = [];
+  private readonly lastPhase = new Map<string, string>();
 
   constructor(private readonly opts: EngineOptions) {
     this.camera = new Camera(opts.stage);
@@ -127,6 +149,8 @@ export class Engine {
     this.canvas.setAttribute('aria-hidden', 'true');
     opts.stage.append(this.canvas);
     this.overlay = new SkeletonOverlay(opts.stage);
+    this.hud = new Hud(opts.stage);
+    this.hud.setVisible(opts.settings.get().showHud);
     const setting = opts.settings.get().quality;
     this.auto = new AutoQuality(initialTier(detectDevice()));
     this.tier = setting === 'auto' ? this.auto.tier : setting;
@@ -229,7 +253,9 @@ export class Engine {
     if (!this.scene) return;
     const now = performance.now();
     const s = this.player.sample(now);
-    this.scene.setState({ hands: s?.hands ?? [], jawOpen: s?.jaw ?? 0, mirror: this.settings.mirror });
+    const mirror = this.settings.mirror;
+    // Scenarios are authored for the mirrored view; forDisplay keeps the same physical hands otherwise.
+    this.scene.setState({ hands: forDisplay(s?.hands ?? [], mirror), jawOpen: s?.jaw ?? 0, mirror });
     if (env.sim) this.scene.draw(now);
   }
 
@@ -303,7 +329,11 @@ export class Engine {
           this.applyTier(next.quality === 'auto' ? this.auto.tier : next.quality);
         if ((next.facing !== prev.facing || next.deviceId !== prev.deviceId) && !env.sim)
           void this.switchCamera();
-        if (next.swapHands !== prev.swapHands) this.normalizer.reset();
+        if (next.swapHands !== prev.swapHands) {
+          this.normalizer.reset();
+          this.gestures.reset();
+        }
+        if (next.showHud !== prev.showHud) this.hud.setVisible(next.showHud);
       }),
     );
   }
@@ -321,6 +351,7 @@ export class Engine {
     try {
       await this.camera.start({ facing: this.settings.facing, deviceId: this.settings.deviceId });
       this.normalizer.reset();
+      this.gestures.reset();
       this.observations = [];
       this.plate?.clear();
       this.history?.reset();
@@ -375,6 +406,7 @@ export class Engine {
             map: this.map,
             swap: this.settings.swapHands,
           });
+          this.gestures.ingest(this.observations, t, timingFor(this.settings.sensitivity));
           this.stats.infer.event();
           this.stats.inferences++;
         }
@@ -429,6 +461,7 @@ export class Engine {
     this.stats.frames++;
     this.updateQuality(dt, now);
     this.updateMap();
+    this.updateGestures(now);
 
     const gl = r.gl;
     const comp = r.composite;
@@ -443,10 +476,76 @@ export class Engine {
     r.render(dt);
     if (this.captureRequests.length > 0) this.flushCaptures();
 
-    if (this.settings.showSkeleton || env.debug) this.overlay.draw(this.observations, env.debug);
-    else this.overlay.clear();
+    const f = this.frame;
+    if (this.settings.showSkeleton || env.debug) {
+      const hands = f ? [f.left, f.right].filter((h) => h !== null) : this.observations;
+      this.overlay.draw(hands, env.debug);
+    } else this.overlay.clear();
     this.debugPanel?.update(now, () => this.debugSections());
   };
+
+  private updateGestures(now: number): void {
+    if (env.sim && this.scene) {
+      const face = this.scene.face;
+      this.gestures.setFace({
+        present: !env.noFace,
+        jawOpen: face.jawOpen,
+        mouth: toScreen(this.map, face.mouth.x, face.mouth.y),
+        t: now,
+      });
+    }
+    const r = this.renderer!;
+    const s = this.settings;
+    const f = this.gestures.tick(now, {
+      timing: timingFor(s.sensitivity),
+      kawarimiMs: s.kawarimiSec * 1000,
+      clonePersistMs: s.clonePersistSec * 1000,
+      viewport: { W: r.width, H: r.height },
+      segmentation: this.segmentationAvailable,
+      faceModel: this.faceModel,
+    });
+    this.frame = f;
+    for (const ev of f.events) {
+      if (ev.type === 'unsupported') this.opts.toaster.show('toast.unsupported');
+      this.events.emit('jutsu', ev);
+    }
+    this.events.emit('frame', f);
+    for (const id of ALL_JUTSU) {
+      const j = f.jutsu[id];
+      const key = `${j.phase}|${j.sub}`;
+      if (this.lastPhase.get(id) !== key) {
+        this.lastPhase.set(id, key);
+        this.transitions.push({ id, phase: j.phase, sub: j.sub, t: Math.round(now) });
+        if (this.transitions.length > 3000) this.transitions.splice(0, 1000);
+      }
+    }
+    const j = f.jutsu;
+    const needsMask = (id: 'kageBunshin' | 'taju' | 'kawarimi' | 'chakra') =>
+      j[id].phase !== 'idle' && j[id].phase !== 'cooldown';
+    this.maskDemand =
+      needsMask('kageBunshin') || needsMask('taju') || needsMask('kawarimi') || needsMask('chakra');
+    this.hud.update(f);
+    if (this.recorder.recording) this.recorder.push(now, [f.left, f.right]);
+  }
+
+  /** Records hand landmarks for `seconds` and downloads them as a JSON fixture. */
+  recordLandmarks(seconds: number, label = 'recording'): void {
+    const r = this.renderer;
+    if (!r || this.recorder.recording) return;
+    this.recorder.begin(
+      performance.now(),
+      seconds,
+      { viewport: { W: r.width, H: r.height }, mirror: this.settings.mirror, label },
+      (fixture) => {
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        downloadJson(`ninjutsu-landmarks-${label}-${stamp}.json`, fixture);
+      },
+    );
+  }
+
+  get recordingLandmarks(): boolean {
+    return this.recorder.recording;
+  }
 
   /**
    * A copy of the next rendered frame, taken in the same task as the render
@@ -488,6 +587,7 @@ export class Engine {
     if (document.hidden) return;
     // Resume without jumps: forget filter history, stale hands and the frame clock.
     this.normalizer.reset();
+    this.gestures.reset();
     this.observations = [];
     this.lastNow = performance.now();
     this.auto.resetCounters();
@@ -517,9 +617,33 @@ export class Engine {
       this.scene = new SynthScene();
       this.synthetic = new SyntheticSource(() => this.syntheticHands());
     }
-    this.debugPanel ??= new DebugPanel(this.opts.stage);
+    if (!this.debugPanel) {
+      this.debugPanel = new DebugPanel(this.opts.stage);
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'K'];
+      this.debugPanel.setButtons([
+        ...keys.map((k) => ({
+          label: k,
+          title: `simulate ${k}`,
+          onClick: () => this.player.play(k, performance.now()),
+        })),
+        { label: 'stop', onClick: () => this.player.stop() },
+        { label: 'rec 5s', title: 'record hand landmarks for 5 s', onClick: () => this.recordLandmarks(5) },
+      ]);
+      document.addEventListener('keydown', this.onDebugKey);
+    }
     this.exposeDebug();
   }
+
+  /** Keys 1–0 trigger jutsu 1–10, K the combo (debug / sim). */
+  private readonly onDebugKey = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, select, textarea, [role=dialog]')) return;
+    const k = e.key.toLowerCase();
+    if (this.player.has(k) && /^[0-9k]$/.test(k)) {
+      this.player.play(k, performance.now());
+    }
+  };
 
   /** Toggled at runtime by tapping the logo five times. */
   setDebug(on: boolean): void {
@@ -528,12 +652,36 @@ export class Engine {
     } else if (!env.sim) {
       this.debugPanel?.destroy();
       this.debugPanel = null;
+      document.removeEventListener('keydown', this.onDebugKey);
       this.player.stop();
       delete (window as unknown as { __NINJUTSU__?: unknown }).__NINJUTSU__;
     }
   }
 
   debugSections(): DebugSection[] {
+    const f = this.frame;
+    const states: [string, string][] = f
+      ? ALL_JUTSU.map((id) => {
+          const j = f.jutsu[id];
+          const extra =
+            j.phase === 'charging' ? ` ${Math.round(j.progress * 100)}%` : j.sub ? ` (${j.sub})` : '';
+          return [id, `${j.phase}${extra}`];
+        })
+      : [];
+    const seals: [string, string][] = f
+      ? (Object.keys(f.seals) as (keyof GestureFrame['seals'])[]).map((k) => [
+          k,
+          `${f.seals[k].phase}${f.seals[k].phase === 'charging' ? ` ${Math.round(f.seals[k].progress * 100)}%` : ''}`,
+        ])
+      : [];
+    const hands: [string, string][] = f
+      ? [f.left, f.right]
+          .filter((h) => h !== null)
+          .map((h) => [
+            h.side,
+            `${h.pose} (raw ${h.rawPose}) [${h.fingerBend.map((b) => Math.round(b)).join(' ')}]`,
+          ])
+      : [];
     const src = this.activeSource();
     const tracker = this.source instanceof MediaPipeSource ? this.source.tracker : null;
     return [
@@ -550,10 +698,17 @@ export class Engine {
           ['video', `${this.camera.width}×${this.camera.height}`],
         ],
       },
+      { title: 'jutsu', rows: states },
+      { title: 'seals', rows: seals },
       {
         title: 'hands',
         rows: [
-          ...this.observations.map((o): [string, string] => [o.side, `conf ${o.confidence.toFixed(2)}`]),
+          ...hands,
+          ['scenario', this.player.active ?? '—'],
+          [
+            'recording',
+            this.recorder.recording ? `${this.recorder.remaining(performance.now()).toFixed(1)} s` : 'no',
+          ],
           ['calibrated', this.normalizer.calibrator.inverted ? 'inverted' : 'spec'],
           ['mask', this.mask.available ? `mean ${this.mask.mean().toFixed(2)}` : 'n/a'],
         ],
@@ -593,6 +748,9 @@ export class Engine {
     this.renderer?.dispose();
     this.camera.destroy();
     this.overlay.destroy();
+    this.hud.destroy();
+    this.events.clear();
+    document.removeEventListener('keydown', this.onDebugKey);
     this.debugPanel?.destroy();
     this.canvas.remove();
     if (env.debug) delete (window as unknown as { __NINJUTSU__?: unknown }).__NINJUTSU__;
@@ -654,6 +812,30 @@ function debugApi(engine: Engine): Record<string, unknown> {
         : null;
     },
     play: (key: string) => engine.player.play(key, performance.now()),
+    get scenario() {
+      return engine.player.active;
+    },
+    get jutsu() {
+      const f = engine.frame;
+      if (!f) return null;
+      return Object.fromEntries(
+        Object.entries(f.jutsu).map(([id, j]) => [
+          id,
+          { phase: j.phase, sub: j.sub, activations: j.activations },
+        ]),
+      );
+    },
+    get seals() {
+      const f = engine.frame;
+      return f ? Object.fromEntries(Object.entries(f.seals).map(([k, v]) => [k, v.phase])) : null;
+    },
+    get poses() {
+      const f = engine.frame;
+      return f ? { left: f.left?.pose ?? null, right: f.right?.pose ?? null } : null;
+    },
+    transitions: (since = 0) => engine.transitions.filter((x) => x.t >= since),
+    now: () => performance.now(),
+    record: (seconds: number, label?: string) => engine.recordLandmarks(seconds, label),
     /** RGB of the rendered frame at CSS-pixel positions. */
     pixels: async (points: { x: number; y: number }[]) => {
       const c = await engine.captureFrame();

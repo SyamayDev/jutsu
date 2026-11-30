@@ -35,3 +35,23 @@ Tandai `[x]` setiap langkah yang berhasil. Jika ada yang gagal, catat perangkat,
       → **Coba lagi** → aplikasi berjalan.
 - [ ] Tutup aplikasi lain yang memakai kamera jika muncul "Kamera sedang dipakai", lalu **Coba lagi**.
 - [ ] Pencahayaan redup: pelacakan masih berjalan (mungkin lebih lambat); pencahayaan terang/latar jendela: catat hasil.
+
+## 3. Gestur (M2)
+
+Buka `?debug=1`. Panel debug menampilkan pose stabil, pose mentah, dan tekukan tiap jari; bagian **seals** menunjukkan
+progres segel.
+
+- [ ] Telapak terbuka, kepalan, dua jari (telunjuk + tengah), menunjuk (telunjuk saja) terbaca benar untuk **kedua tangan**,
+      termasuk saat tangan dimiringkan ±45° dan diputar sedikit.
+- [ ] Panah kuning (normal telapak) mengarah **ke kamera** (titik penuh) saat telapak menghadap kamera, dan menjauh
+      (lingkaran) saat punggung tangan yang terlihat.
+- [ ] Segel **silang** (dua jari kedua tangan membentuk +) → cincin progres "Segel silang" penuh → `kageBunshin` aktif.
+- [ ] Segel **Ram 未** (menara, ujung telunjuk bersentuhan, pergelangan berjauhan) → `kawarimi` aktif, bukan `katon`.
+- [ ] Segel **Tiger 寅** (dua jari kedua tangan dirapatkan sejajar ke atas) → `katon` aktif, bukan `kawarimi`.
+- [ ] **Dua kepalan** berdekatan ditahan ±0,7 dtk → `chakra` aktif.
+- [ ] **Kedua telapak saling berhadapan** → `odama` aktif; Rasenshuriken/Chidori tidak muncul bersamaan.
+- [ ] Dengan Rasenshuriken aktif ≥ 1 dtk: **dorong cepat ke kamera** dan **kibas cepat** masing-masing memicu `throw`;
+      lambaian tangan biasa tidak memicu.
+- [ ] Sensitivitas **Santai** terasa lebih cepat, **Ketat** lebih lambat tetapi lebih jarang salah deteksi.
+- [ ] Gestur yang salah deteksi: tekan **rec 5s** di panel debug sambil melakukan gestur itu, lalu kirim file JSON yang
+      terunduh (atau simpan di `tests/fixtures/real/`, lihat README di folder itu) agar bisa dijadikan tes regresi.

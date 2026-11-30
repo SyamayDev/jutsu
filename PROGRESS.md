@@ -9,14 +9,14 @@ milestone aktif tanpa mengulang yang sudah selesai.
 |---|---|
 | M0 — Fondasi | ✅ selesai |
 | M1 — Kamera dan vision | ✅ selesai |
-| M2 — Mesin gestur | ⏳ berikutnya |
-| M3 — Parity web asli | — |
+| M2 — Mesin gestur | ✅ selesai |
+| M3 — Parity web asli | ⏳ berikutnya |
 | M4 — Jutsu baru I | — |
 | M5 — Jutsu baru II | — |
 | M6 — Fitur pendukung | — |
 | M7 — Polish dan rilis | — |
 
-**Milestone aktif:** M2.
+**Milestone aktif:** M3.
 
 ## M0 — Fondasi (DoD)
 
@@ -51,6 +51,19 @@ milestone aktif tanpa mengulang yang sudah selesai.
 - [x] **Tidak ada kebocoran memori setelah 60 detik** (heap setelah GC < +8 MB, jumlah tekstur/geometri tetap) + bolak-balik tier tanpa kebocoran
 - [x] `npm run check` lolos; `npm run e2e` 24/24 lolos
 - [x] Screenshot mode simulasi diperiksa (warna, cermin, keselarasan)
+
+## M2 — Mesin gestur (DoD)
+
+- [x] `handPose` (tekukan jari dari world landmarks, aturan ibu jari, zona ragu → `unknown`, normal telapak dengan tanda per kiralitas tampilan, palmCenter, scale)
+- [x] `twoHand` (silang, Ram, Tiger, dua kepalan, bola) persis sesuai tabel 3.3 + tambahan eksklusivitas (lihat Keputusan 20–21)
+- [x] `stateMachine` (PoseStabilizer, HoldTracker dengan grace, JutsuMachine idle→charging→active→releasing→cooldown)
+- [x] `arbiter` murni (4 aturan prioritas) + `throw` (dorong & kibas) + `side` + `GestureEngine` (grace tangan hilang dengan fade, Tajū persist/perpanjang, Katon charged→fire + fallback tanpa wajah, Chakra berakhir lebih cepat, lempar + cooldown, kombo, event "unsupported" tanpa segmentasi)
+- [x] `synthHand` (roll ±60°, yaw ±40°, pitch, skala, noise) + `seals.ts` (penempatan berbasis landmark nyata, transformasi cermin eksak)
+- [x] Unit test: 3.600 variasi klasifikasi pose, normal telapak semua kombinasi sisi/cermin, **matriks kebingungan segel** (5 segel × 108 variasi + matriks 5×5 + kasus negatif + sapuan batas Ram↔Tiger), state machine (frame rusak, waktu masuk, grace), arbiter (tiap aturan), lempar (dorong/kibas memicu, lambaian pelan tidak), integrasi engine untuk semua jutsu
+- [x] `SyntheticSource` + skenario tombol 1–0 dan K, `DebugPanel` (state jutsu/segel/tangan + tombol simulator + **rec 5s**), `LandmarkRecorder` (unduh JSON) + runner fixture otomatis untuk `tests/fixtures/{synthetic,real}`
+- [x] HUD segel: chip pose per tangan + cincin progres di antara tangan + prompt Katon
+- [x] **E2E: simulator memicu setiap segel dengan benar** (dan tidak memicu segel lain), satu tangan + lempar + Tajū + kombo, HUD, unduhan fixture
+- [x] `npm run check` lolos (110 unit test); `npm run e2e` 34/34 lolos; screenshot HUD diperiksa
 
 ## Keputusan
 
@@ -97,6 +110,22 @@ milestone aktif tanpa mengulang yang sudah selesai.
     `--enable-unsafe-swiftshader` tetap ada sebagai fallback mesin tanpa GPU.
 19. **Mode simulasi juga mensimulasikan video**: kanvas adegan → `captureStream(30)` → `<video>`, sehingga cover-crop,
     cermin, resolusi sisi, segmentasi-ke-plate/history berjalan lewat jalur yang sama dengan kamera asli.
+
+20. **Tiger mensyaratkan pergelangan tidak berjauhan (≤ 1,1 S)**: tabel 3.3 memberi Ram 20°–110° dan Tiger < 22°
+    (tumpang tindih 20°–22°). Deskripsi spesifikasi ("Tiger = jari sejajar, pangkal jari rapat") menyiratkan pergelangan
+    dekat, jadi syarat ini ditambahkan agar keduanya saling eksklusif. Sapuan batas di unit test membuktikan tidak ada
+    sudut yang memicu keduanya.
+21. **Silang harus benar-benar menyilang**: titik temu segmen dua jari harus berada di bagian tengah minimal satu segmen
+    (parameter < 0,75), sehingga "menara" Ram (ujung bertemu ujung) tidak terbaca sebagai segel silang.
+22. **Pose `unknown` butuh 250 ms** untuk menggantikan pose stabil (tidak ada di 3.6); frame ragu yang singkat tidak
+    mengubah apa pun, tetapi ambiguitas panjang tidak menahan pose lama selamanya.
+23. **Pemicu tepi untuk jutsu berdurasi** (Kawarimi, Katon, Chakra): segel harus dibentuk ulang setelah cooldown, jadi menahan
+    segel tidak memicu berulang. Jutsu "selama ditahan" (Rasenshuriken, Chidori, Eisō, Ōdama, Kage Bunshin) tetap level-triggered.
+24. **Tangan hilang**: efek bertahan dengan fade selama `LOST_HAND_GRACE_MS`, lalu langsung `releasing` tanpa tambahan
+    `EXIT_GRACE_MS`.
+25. **Kawarimi melepas semua jutsu lain** saat aktif (termasuk Chakra Mode dan klon), sesuai aturan 1 arbiter.
+26. **Durasi release/cooldown yang tidak ditentukan spesifikasi** (mis. Chidori 300/200 ms) didefinisikan di `LIFECYCLE`
+    pada `GestureEngine.ts`; durasi yang ditentukan (lempar, Katon, Kawarimi, Chakra) memakai konstanta 3.6.
 
 ## Masalah terbuka
 

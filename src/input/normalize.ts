@@ -123,7 +123,7 @@ export class HandNormalizer {
       world[i] = { x: st.wbuf[i * 3]! / 1000, y: st.wbuf[i * 3 + 1]! / 1000, z: st.wbuf[i * 3 + 2]! / 1000 };
     }
     st.lastPalm = screen[9]!;
-    return { side, screen, world, confidence: h.score, t };
+    return { side, screen, world, confidence: h.score, t, mirrored: map.mirror };
   }
 
   /** Forget filter history (tab hidden, camera switched, mirror toggled). */

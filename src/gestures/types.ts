@@ -39,6 +39,8 @@ export interface HandObservation {
   confidence: number;
   /** ms (performance.now clock) */
   t: number;
+  /** The display (and world x) was mirrored; needed for the palm normal's sign. */
+  mirrored: boolean;
 }
 
 export interface TrackedHand {

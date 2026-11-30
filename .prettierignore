@@ -7,5 +7,5 @@ playwright-report
 coverage
 *.md
 package-lock.json
-tests/fixtures/real
+tests/fixtures
 src/ui/styles/fonts-jp.css
