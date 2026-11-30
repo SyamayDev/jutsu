@@ -1,0 +1,16 @@
+{
+  "files": {
+    "hand_landmarker.task": {
+      "size": 7819105,
+      "hash": "fbc2a30080"
+    },
+    "selfie_segmenter.tflite": {
+      "size": 249537,
+      "hash": "191ac9529a"
+    },
+    "face_landmarker.task": {
+      "size": 3758596,
+      "hash": "64184e229b"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+dist
+node_modules
+public/mediapipe
+public/models
+test-results
+playwright-report
+coverage
+*.md
+package-lock.json
+tests/fixtures/real
+src/ui/styles/fonts-jp.css

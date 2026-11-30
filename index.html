@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0d12" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ninjutsu" />
+    <meta
+      name="description"
+      content="Cast ninja jutsu with hand signs, right in your browser. Camera and hand tracking run entirely on your device."
+    />
+    <meta property="og:title" content="忍術 — Ninjutsu" />
+    <meta
+      property="og:description"
+      content="Rasenshuriken, Chidori, Shadow Clones, Fireball and more — cast with your real hands, right in the browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>忍術 — Ninjutsu</title>
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Set <html lang> before first paint (same rule as src/i18n detectLang).
+      try {
+        var s = localStorage.getItem('ninjutsu:v1:lang');
+        document.documentElement.lang =
+          s === 'id' || s === 'en' ? s : /^id/i.test(navigator.language || '') ? 'id' : 'en';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p style="color: #e8eef6; font-family: sans-serif; padding: 24px">
+        忍術 Ninjutsu needs JavaScript. / Ninjutsu butuh JavaScript.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
