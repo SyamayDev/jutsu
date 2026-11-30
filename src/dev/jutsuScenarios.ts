@@ -28,8 +28,9 @@ export const ALIGN: Scenario = {
   key: 'a',
   label: 'align',
   frames: hold(0, HOLD, [
-    hand('right', 'open', 0.7, 0.42, { roll: -12 }),
-    hand('left', 'open', 0.28, 0.5, { roll: 18, size: 0.26 }),
+    // Poses that trigger no effect, so nothing covers the hands.
+    hand('right', 'two', 0.7, 0.42, { roll: -12 }),
+    hand('left', 'fist', 0.28, 0.5, { roll: 18, size: 0.26 }),
   ]),
 };
 
@@ -38,8 +39,8 @@ export const ALIGN_CENTER: Scenario = {
   key: 'b',
   label: 'align-center',
   frames: hold(0, HOLD, [
-    hand('right', 'open', 0.57, 0.45, { roll: -20, size: 0.24 }),
-    hand('left', 'point', 0.43, 0.5, { roll: 10, size: 0.24 }),
+    hand('right', 'two', 0.57, 0.45, { roll: -20, size: 0.24 }),
+    hand('left', 'fist', 0.43, 0.5, { roll: 10, size: 0.24 }),
   ]),
 };
 

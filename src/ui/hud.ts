@@ -32,6 +32,7 @@ const SEAL_JUTSU = {
 
 const R = 30;
 const C = 2 * Math.PI * R;
+const CD = 2 * Math.PI * 28;
 
 /**
  * Seal HUD: a chip per hand with its pose, a progress ring between the hands
@@ -49,6 +50,8 @@ export class Hud {
   private readonly promptText: HTMLElement;
   private readonly hint: HTMLElement;
   private promptKey = '';
+  private readonly countdown: HTMLElement;
+  private readonly countdownArc: SVGCircleElement;
   visible = true;
 
   constructor(parent: HTMLElement) {
@@ -87,22 +90,41 @@ export class Hud {
     this.hint = h('span', { class: 'hud-prompt-hint', hidden: true, i18n: 'hud.noFace' });
     this.prompt = h('div', { class: 'hud-prompt', hidden: true, role: 'status' }, this.promptText, this.hint);
 
+    const csvg = document.createElementNS(ns, 'svg');
+    csvg.setAttribute('viewBox', '0 0 68 68');
+    csvg.setAttribute('aria-hidden', 'true');
+    const ctrack = document.createElementNS(ns, 'circle');
+    ctrack.setAttribute('cx', '34');
+    ctrack.setAttribute('cy', '34');
+    ctrack.setAttribute('r', '28');
+    ctrack.setAttribute('class', 'track');
+    this.countdownArc = document.createElementNS(ns, 'circle');
+    this.countdownArc.setAttribute('cx', '34');
+    this.countdownArc.setAttribute('cy', '34');
+    this.countdownArc.setAttribute('r', '28');
+    this.countdownArc.setAttribute('class', 'arc');
+    this.countdownArc.setAttribute('stroke-dasharray', `${CD} ${CD}`);
+    csvg.append(ctrack, this.countdownArc);
+    this.countdown = h('div', { class: 'hud-countdown', hidden: true, 'data-hud-countdown': '' }, csvg);
+
     this.el = h(
       'div',
       { class: 'hud', 'aria-hidden': 'false' },
       h('div', { class: 'hud-chips' }, this.chips.left.el, this.chips.right.el),
       this.ring,
       this.prompt,
+      this.countdown,
     );
     parent.append(this.el);
   }
 
   setVisible(v: boolean): void {
     this.visible = v;
-    this.el.hidden = !v;
+    this.el.classList.toggle('hud-off', !v);
   }
 
   update(f: GestureFrame): void {
+    this.updatePrompt(f);
     if (!this.visible) return;
     for (const side of ['left', 'right'] as const) {
       const hand = f[side];
@@ -116,7 +138,6 @@ export class Hud {
       c.el.classList.toggle('is-off', !hand);
     }
     this.updateRing(f);
-    this.updatePrompt(f);
   }
 
   private updateRing(f: GestureFrame): void {
@@ -166,6 +187,17 @@ export class Hud {
       bindText(this.promptText, 'hud.openMouth');
     }
     this.hint.hidden = !f.katon.noFace;
+  }
+
+  /** Kawarimi countdown ring (null hides it). Shown even when the seal HUD is off: it is part of the jutsu. */
+  setCountdown(at: Vec2 | null, fraction: number): void {
+    if (!at) {
+      if (!this.countdown.hidden) this.countdown.hidden = true;
+      return;
+    }
+    this.countdown.hidden = false;
+    this.countdownArc.setAttribute('stroke-dashoffset', String(CD * (1 - fraction)));
+    this.countdown.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
   }
 
   destroy(): void {

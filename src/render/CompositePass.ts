@@ -43,7 +43,7 @@ function cloneCode(n: number): string {
       c = (c + texture2D(uCloneTex${i}, cuv + vec2(o.x, 0.0)) + texture2D(uCloneTex${i}, cuv - vec2(o.x, 0.0))
              + texture2D(uCloneTex${i}, cuv + vec2(0.0, o.y)) + texture2D(uCloneTex${i}, cuv - vec2(0.0, o.y))) * 0.2;
     }
-    float a = smoothstep(0.35, 0.65, c.a) * uCloneAlpha[${i}] * inside01(cn);
+    float a = smoothstep(0.25, 0.75, c.a) * uCloneAlpha[${i}] * inside01(cn);
     vec3 cc = srgbToLinear(c.rgb) * uCloneShade[${i}];
     if (uCloneAura[${i}] > 0.0) cc += auraGlow(q, cn) * uCloneAura[${i}] * 0.8;
     col = mix(col, cc, a);
@@ -148,7 +148,12 @@ void main() {
 
   // 1) Kawarimi: the user is replaced by the learned background plate.
   if (uKawarimi > 0.0) {
-    float hide = uMaskOn > 0.5 ? max(user, smoothstep(0.2, 0.5, maskAt(n))) : 0.0;
+    float dil = maskAt(n);
+    for (int k = 0; k < 8; k++) {
+      float a = float(k) * 0.785398;
+      dil = max(dil, maskAt(n + vec2(cos(a), sin(a)) * uMaskTexel * 3.0));
+    }
+    float hide = uMaskOn > 0.5 ? smoothstep(0.08, 0.4, dil) : 0.0;
     vec3 plate = srgbToLinear(texture2D(tPlate, videoUv(n)).rgb);
     col = mix(col, plate, hide * uKawarimi);
   }
@@ -169,8 +174,9 @@ void main() {
     if (i >= uLightCount) break;
     vec4 L = uLight[i];
     float d = length(p - L.xy) / max(L.z, 1.0);
-    float f = L.w / (1.0 + d * d * 6.0) * (1.0 - smoothstep(0.6, 1.0, d));
-    col += uLightColor[i] * f * (0.35 + 0.65 * dot(col, vec3(0.33)));
+    float f = L.w * exp(-d * d * 3.2) * (1.0 - smoothstep(0.75, 1.0, d));
+    // Light picks up the surfaces it falls on (brighter surfaces reflect more).
+    col += uLightColor[i] * f * (0.12 + 0.88 * dot(col, vec3(0.33)));
   }
   if (uTint.w > 0.0) col = mix(col, col * uTint.rgb * 1.35 + uTint.rgb * 0.06, uTint.w);
   if (uMaskDebug > 0.0) col = mix(col, col * 0.55 + vec3(0.1, 0.45, 0.75) * 0.45, user * uMaskDebug);
@@ -205,7 +211,7 @@ export class CompositePass extends Pass {
       uTime: { value: 0 },
       uShake: { value: new THREE.Vector2() },
       uMaskTexel: { value: new THREE.Vector2(1 / 256, 1 / 144) },
-      uHistTexel: { value: new THREE.Vector2(1 / 384, 1 / 216) },
+      uHistTexel: { value: new THREE.Vector2(1 / 480, 1 / 270) },
       uMaskOn: { value: 0 },
       uMaskDebug: { value: 0 },
       uKawarimi: { value: 0 },

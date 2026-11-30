@@ -55,3 +55,24 @@ progres segel.
 - [ ] Sensitivitas **Santai** terasa lebih cepat, **Ketat** lebih lambat tetapi lebih jarang salah deteksi.
 - [ ] Gestur yang salah deteksi: tekan **rec 5s** di panel debug sambil melakukan gestur itu, lalu kirim file JSON yang
       terunduh (atau simpan di `tests/fixtures/real/`, lihat README di folder itu) agar bisa dijadikan tes regresi.
+
+## 4. Empat jutsu asli (M3)
+
+Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di ruangan redup dan sekali dengan jarak
+±2 m dari kamera.
+
+- [ ] **Rasenshuriken** — buka telapak **kanan** ke kamera: partikel berkumpul, bola Rasengan terbentuk, empat bilah angin
+      mengembang dalam ±0,8 dtk, lalu cincin + judul 風遁・螺旋手裏剣. Miringkan/putar telapak: bidang bilah ikut miring.
+      Efek tetap menempel di telapak saat tangan digerakkan cepat. Suara dengung terdengar.
+- [ ] **Chidori** — buka telapak **kiri**: petir bercabang yang terus berkedip, bola cahaya di telapak, cahaya biru di
+      sekitar tangan, suara derak + kicauan.
+- [ ] Kedua tangan terbuka bersamaan → Rasenshuriken di kanan **dan** Chidori di kiri sekaligus.
+- [ ] **Kage Bunshin** — segel silang: dua kepulan asap di kiri-kanan, dua klon muncul (bergerak sedikit tertunda
+      dari kamu). Lepaskan segel sebelum 2,5 dtk → klon hilang jadi asap.
+- [ ] Klon tidak menutupi tubuhmu sendiri (kamu selalu di depan klon); tepi klon cukup rapi di latar polos.
+- [ ] **Kawarimi** — segel Ram: asap besar, kamu menghilang dan diganti balok kayu yang jatuh memantul; latar di
+      belakangmu terlihat wajar (bergerak sedikit sebelum jutsu membantu plate mempelajari latar). Muncul kembali setelah
+      5 dtk (atau durasi di pengaturan) dengan asap.
+- [ ] Setelah Kawarimi selesai, tidak ada bekas siluet/kotak yang tertinggal.
+- [ ] Judul jutsu tampil dengan efek tinta dalam bahasa yang dipilih; matikan "Tampilkan nama jutsu" → judul tidak muncul.
+- [ ] Matikan suara di top bar → semua suara berhenti; nyalakan lagi → kembali.

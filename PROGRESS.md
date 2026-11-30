@@ -10,13 +10,13 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | M0 — Fondasi | ✅ selesai |
 | M1 — Kamera dan vision | ✅ selesai |
 | M2 — Mesin gestur | ✅ selesai |
-| M3 — Parity web asli | ⏳ berikutnya |
-| M4 — Jutsu baru I | — |
+| M3 — Parity web asli | ✅ selesai |
+| M4 — Jutsu baru I | ⏳ berikutnya |
 | M5 — Jutsu baru II | — |
 | M6 — Fitur pendukung | — |
 | M7 — Polish dan rilis | — |
 
-**Milestone aktif:** M3.
+**Milestone aktif:** M4.
 
 ## M0 — Fondasi (DoD)
 
@@ -64,6 +64,19 @@ milestone aktif tanpa mengulang yang sudah selesai.
 - [x] HUD segel: chip pose per tangan + cincin progres di antara tangan + prompt Katon
 - [x] **E2E: simulator memicu setiap segel dengan benar** (dan tidak memicu segel lain), satu tangan + lempar + Tajū + kombo, HUD, unduhan fixture
 - [x] `npm run check` lolos (110 unit test); `npm run e2e` 34/34 lolos; screenshot HUD diperiksa
+
+## M3 — Parity web asli (DoD)
+
+- [x] **Rasenshuriken**: partikel berkumpul (0–0,35 dtk) → inti Rasengan (shader: rim fresnel, dua lapis fbm berputar berlawanan, inti putih) + wisp mengorbit dengan jejak → 4 bilah bulan sabit mengembang (0,35–0,8 dtk, ±12 putaran/dtk, motion blur 4 salinan, cincin tipis) → gelombang cincin + judul; **bidang bilah mengikuti normal telapak (slerp)**; cahaya biru di video; dengung tinggi
+- [x] **Chidori**: 6–10 petir midpoint displacement (5–6 level, cabang 0,3) dibuat ulang tiap 40–60 ms sebagai triangle strip (inti putih + glow biru-ungu), bola cahaya, percikan, cahaya berkedip; suara derak 2–6 kHz + kicauan FM 2–4 kHz
+- [x] **Kage Bunshin**: 2 klon (slot ±1, 0,75 × lebar tubuh, dibatasi di layar) dari frame tertunda 120/240 ms × mask tertunda; muncul di puncak kepulan asap (alpha 0→1 dalam 120 ms); hilang jadi asap saat segel dilepas; pengguna digambar ulang di atas klon
+- [x] **Kawarimi**: asap besar → setelah 150 ms pengguna diganti background plate (push-pull) + **balok kayu 3D** (kulit kayu & lingkar tahun prosedural, miring ~20°, jatuh-memantul) → cincin hitung mundur → asap → muncul kembali; semua klon dilepas
+- [x] **AudioEngine** (semua suara sintetis, buffer noise putih/pink/coklat + derak/kicau/api dibangkitkan saat start; bus loop/sfx/ui → master → compressor → output + cabang MediaStreamDestination; suspend saat tab tersembunyi)
+- [x] **Judul jutsu**: kanji Noto Serif JP 900 dengan reveal tinta (CSS mask), romaji, nama sesuai bahasa; antrean 1,6 dtk; aturan "pertama kali atau idle ≥ 3 dtk"
+- [x] Kilat & getar layar dengan batas fotosensitif (≤ 3 kilat/dtk; "Kurangi kilatan" → fade lembut, ≤ 1/dtk)
+- [x] E2E: keempat jutsu asli mencapai `active` lalu `idle` tanpa error (build produksi, tier Tinggi); screenshot `test-results/jutsu-01/03/05/07.png` diperiksa (lihat Keputusan 27–31 untuk perbaikan hasil pemeriksaan)
+- [x] `docs/QA.md` berisi langkah tes kamera asli untuk keempatnya
+- [x] `npm run check` lolos; `npm run e2e` 45/45 lolos
 
 ## Keputusan
 
@@ -126,6 +139,18 @@ milestone aktif tanpa mengulang yang sudah selesai.
 25. **Kawarimi melepas semua jutsu lain** saat aktif (termasuk Chakra Mode dan klon), sesuai aturan 1 arbiter.
 26. **Durasi release/cooldown yang tidak ditentukan spesifikasi** (mis. Chidori 300/200 ms) didefinisikan di `LIFECYCLE`
     pada `GestureEngine.ts`; durasi yang ditentukan (lempar, Katon, Kawarimi, Chakra) memakai konstanta 3.6.
+
+27. **Bloom diperketat** (strength 0,55–0,65, radius 0,28): screenshot pertama menunjukkan mip bloom besar membuat
+    seluruh frame berkabut. Cahaya efek di shader komposit memakai falloff Gaussian dan lebih lembut.
+28. **Bilah Rasenshuriken**: badan bilah tembus pandang dengan tepi biru terang, karena versi awal (badan putih tebal +
+    blur) terbaca sebagai gumpalan putih.
+29. **Frame history 480 px** (sebelumnya 384 px) dan mask di alpha di-feather saat ditangkap: tepi klon tampak kotak-kotak.
+30. **Kawarimi menyembunyikan siluet yang di-dilate** dan background plate hanya belajar dari piksel yang jelas latar
+    (mask dilate < 0,03); isian push-pull diukur hanya berbeda 2–6 level warna dari dinding di sekitarnya.
+31. **Judul tanpa `-webkit-text-stroke`** (menggambar kontur internal glyph Noto Serif JP) dan elemen ber-mask diberi
+    padding agar glow tidak terpotong jadi persegi.
+32. Skenario "align" memakai pose yang tidak memicu efek (dua jari + kepalan), agar efek tidak menutupi tangan saat
+    menguji keselarasan kerangka.
 
 ## Masalah terbuka
 

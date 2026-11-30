@@ -15,8 +15,9 @@ void main() {
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 0.785398;
     m = max(m, maskAt(vUv + vec2(cos(a), sin(a)) * uMaskTexel * 4.0));
+    m = max(m, maskAt(vUv + vec2(cos(a), sin(a)) * uMaskTexel * 7.0));
   }
-  float w = 1.0 - smoothstep(0.15, 0.5, m);
+  float w = 1.0 - smoothstep(0.03, 0.15, m);
   vec4 prev = texture2D(tPrev, vUv);
   vec3 frame = texture2D(tVideo, vUv).rgb;
   // plate = mix(plate, frame, 0.15 × (1 − dilate(mask))); unseen areas adopt the frame immediately.
@@ -170,11 +171,13 @@ export class BackgroundPlate {
     this.lastUpdate = now;
     const prevTarget = renderer.getRenderTarget();
     if (this.dirty) {
+      const alpha = renderer.getClearAlpha();
       for (const rt of [this.ping, this.pong]) {
         renderer.setRenderTarget(rt);
         renderer.setClearColor(0x000000, 0);
         renderer.clear(true, false, false);
       }
+      renderer.setClearColor(0x000000, alpha);
       this.dirty = false;
     }
     const u = this.plateMat.uniforms;

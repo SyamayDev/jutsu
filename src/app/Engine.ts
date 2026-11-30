@@ -25,7 +25,10 @@ import { FrameHistory } from '../render/FrameHistory';
 import { PersonMask } from '../render/PersonMask';
 import { AutoQuality, TIERS, type Tier, detectDevice, initialTier } from '../render/quality';
 import { Renderer, webgl2Available } from '../render/Renderer';
+import type { AudioEngine } from '../audio/AudioEngine';
+import { JutsuManager } from '../jutsu/registry';
 import { Hud } from '../ui/hud';
+import { TitleOverlay } from '../ui/titleOverlay';
 import { SkeletonOverlay } from '../ui/skeleton';
 import { Emitter } from './events';
 import type { LoadStage } from '../ui/startScreen';
@@ -42,6 +45,7 @@ export interface EngineOptions {
   stage: HTMLElement;
   settings: SettingsStore;
   toaster: Toaster;
+  audio: AudioEngine;
   onFatal: (kind: ErrorKind, err: unknown) => void;
 }
 
@@ -137,6 +141,8 @@ export class Engine {
   readonly events = new Emitter<{ jutsu: GestureEvent; frame: GestureFrame }>();
   faceModel: FaceModelState = env.sim ? (env.noFace ? 'failed' : 'ready') : 'loading';
   private readonly hud: Hud;
+  private readonly titles: TitleOverlay;
+  jutsu: JutsuManager | null = null;
   private readonly recorder = new LandmarkRecorder();
   /** Phase/sub changes of every jutsu (debug + E2E). */
   readonly transitions: { id: string; phase: string; sub: string; t: number }[] = [];
@@ -151,6 +157,7 @@ export class Engine {
     this.overlay = new SkeletonOverlay(opts.stage);
     this.hud = new Hud(opts.stage);
     this.hud.setVisible(opts.settings.get().showHud);
+    this.titles = new TitleOverlay(opts.stage);
     const setting = opts.settings.get().quality;
     this.auto = new AutoQuality(initialTier(detectDevice()));
     this.tier = setting === 'auto' ? this.auto.tier : setting;
@@ -275,6 +282,16 @@ export class Engine {
     r.composite.setVideo(this.videoTex);
     this.plate = new BackgroundPlate();
     this.history = new FrameHistory(TIERS[this.tier].history);
+    this.jutsu = new JutsuManager({
+      renderer: r,
+      history: this.history,
+      plate: this.plate,
+      mask: this.mask,
+      audio: this.opts.audio,
+      titles: this.titles,
+      hud: this.hud,
+      settings: () => this.opts.settings.get(),
+    });
     this.onVideoResized();
     const stage = this.opts.stage;
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -462,13 +479,14 @@ export class Engine {
     this.updateQuality(dt, now);
     this.updateMap();
     this.updateGestures(now);
+    if (this.frame) this.jutsu?.update(this.frame, now, dt, this.map, TIERS[this.tier]);
 
     const gl = r.gl;
     const comp = r.composite;
     comp.setTime(now / 1000);
     comp.setMask(this.mask.texture, this.mask.size, this.mask.available);
     if (this.videoTex && this.mask.available) {
-      this.history?.capture(gl, this.videoTex, this.mask.texture, now);
+      this.history?.capture(gl, this.videoTex, this.mask.texture, this.mask.size, now);
       this.plate?.update(gl, this.videoTex, this.mask.texture, this.mask.size, now);
     }
     comp.setMaskDebug(env.debug && env.maskDebug ? 0.55 : 0);
@@ -507,6 +525,7 @@ export class Engine {
     this.frame = f;
     for (const ev of f.events) {
       if (ev.type === 'unsupported') this.opts.toaster.show('toast.unsupported');
+      this.jutsu?.onEvent(ev, now);
       this.events.emit('jutsu', ev);
     }
     this.events.emit('frame', f);
@@ -584,6 +603,7 @@ export class Engine {
   }
 
   private readonly onVisibility = (): void => {
+    this.opts.audio.setHidden(document.hidden);
     if (document.hidden) return;
     // Resume without jumps: forget filter history, stale hands and the frame clock.
     this.normalizer.reset();
@@ -747,7 +767,11 @@ export class Engine {
     this.videoTex?.dispose();
     this.renderer?.dispose();
     this.camera.destroy();
+    this.jutsu?.dispose();
+    this.jutsu = null;
+    this.opts.audio.stopAll();
     this.overlay.destroy();
+    this.titles.destroy();
     this.hud.destroy();
     this.events.clear();
     document.removeEventListener('keydown', this.onDebugKey);

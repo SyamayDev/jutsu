@@ -210,19 +210,20 @@ export class SynthScene {
     ctx.beginPath();
     ctx.ellipse(px(HEAD.x), py(HEAD.y), HEAD.rx * u, HEAD.ry * u, 0, 0, Math.PI * 2);
     ctx.fill();
+    // The hair cap is part of the person (it is in the mask too).
+    ctx.fillStyle = mask ? '#fff' : '#1e1a1a';
+    ctx.beginPath();
+    ctx.ellipse(
+      px(HEAD.x),
+      py(HEAD.y - HEAD.ry * 0.62),
+      HEAD.rx * 1.02 * u,
+      HEAD.ry * 0.5 * u,
+      0,
+      Math.PI,
+      0,
+    );
+    ctx.fill();
     if (!mask) {
-      ctx.fillStyle = '#1e1a1a';
-      ctx.beginPath();
-      ctx.ellipse(
-        px(HEAD.x),
-        py(HEAD.y - HEAD.ry * 0.62),
-        HEAD.rx * 1.02 * u,
-        HEAD.ry * 0.5 * u,
-        0,
-        Math.PI,
-        0,
-      );
-      ctx.fill();
       ctx.fillStyle = '#26211f';
       for (const dx of [-0.038, 0.038]) {
         ctx.beginPath();

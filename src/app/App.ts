@@ -1,3 +1,4 @@
+import { AudioEngine } from '../audio/AudioEngine';
 import type { Lang } from '../i18n';
 import { getLang, onLangChange, setLang } from '../i18n';
 import { h } from '../ui/dom';
@@ -22,6 +23,7 @@ export type AppState = 'start' | 'starting' | 'running' | 'error';
 /** Top-level orchestrator: owns the UI shell and (from M1) the camera/vision/render engine. */
 export class App {
   readonly settings = new SettingsStore();
+  readonly audio = new AudioEngine();
   readonly root: HTMLElement;
   readonly toaster: Toaster;
   private readonly topBar: TopBar;
@@ -61,11 +63,19 @@ export class App {
     this.unsubs.push(
       this.settings.subscribe((next, prev) => {
         if (next.sound !== prev.sound) this.topBar.setSound(next.sound);
+        this.applyAudioSettings();
       }),
       onLangChange(() => this.updateDocumentMeta()),
     );
     this.updateDocumentMeta();
+    this.applyAudioSettings();
     this.prefetchEngine();
+  }
+
+  private applyAudioSettings(): void {
+    const s = this.settings.get();
+    this.audio.setMuted(!s.sound);
+    this.audio.setVolume(s.volume);
   }
 
   /** Warms the cache for the three.js/MediaPipe chunk so "begin" reacts instantly. */
@@ -97,6 +107,9 @@ export class App {
   async begin(): Promise<void> {
     if (this.state === 'starting' || this.state === 'running') return;
     this.state = 'starting';
+    // Must happen synchronously inside the click (autoplay policies, iOS).
+    this.audio.unlock();
+    this.applyAudioSettings();
     this.errors.hide();
     let engine: Engine | null = null;
     try {
@@ -109,6 +122,7 @@ export class App {
         stage: this.stage,
         settings: this.settings,
         toaster: this.toaster,
+        audio: this.audio,
         onFatal: (kind, err) => this.onFatal(kind, err),
       });
       this.engine = engine;
@@ -171,6 +185,7 @@ export class App {
     for (const u of this.unsubs.splice(0)) u();
     this.engine?.destroy();
     this.engine = null;
+    this.audio.destroy();
     this.help.destroy();
     this.settingsSheet.destroy();
     this.errors.hide();

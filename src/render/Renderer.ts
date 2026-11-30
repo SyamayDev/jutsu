@@ -122,12 +122,12 @@ export class Renderer {
       }
     } else {
       if (!this.bloom) {
-        this.bloom = new ScaledBloomPass(new THREE.Vector2(this.width, this.height), 0.9, 0.55, 1.0);
+        this.bloom = new ScaledBloomPass(new THREE.Vector2(this.width, this.height), 0.6, 0.28, 1.0);
         this.bloom.threshold = 1.0;
         this.composer.insertPass(this.bloom, 2);
       }
       this.bloom.scale = tier.bloom === 'half' ? 0.5 : 1;
-      this.bloom.strength = tier.bloom === 'half' ? 0.85 : 0.95;
+      this.bloom.strength = tier.bloom === 'half' ? 0.55 : 0.65;
     }
     this.resize(this.width, this.height);
   }
