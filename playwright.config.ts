@@ -20,9 +20,11 @@ export default defineConfig({
       args: [
         '--use-fake-ui-for-media-stream',
         '--use-fake-device-for-media-stream',
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
+        // Hardware GPU when available (headless defaults to software SwiftShader,
+        // which renders at ~3 fps); SwiftShader stays allowed as a fallback.
+        '--use-angle=default',
         '--ignore-gpu-blocklist',
+        '--enable-unsafe-swiftshader',
         '--autoplay-policy=no-user-gesture-required',
         '--js-flags=--expose-gc',
       ],

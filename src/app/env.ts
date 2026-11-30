@@ -8,6 +8,8 @@ export interface AppEnv {
   noFace: boolean;
   /** Simulates a device without segmentation support. */
   noSeg: boolean;
+  /** Tints the person mask (debug). */
+  maskDebug: boolean;
 }
 
 function readFlags(): AppEnv {
@@ -24,6 +26,7 @@ function readFlags(): AppEnv {
     sim,
     noFace: on('noface'),
     noSeg: on('noseg'),
+    maskDebug: on('mask'),
   };
 }
 

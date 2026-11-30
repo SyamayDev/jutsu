@@ -13,3 +13,97 @@
   height: 100%;
   display: block;
 }
+
+.stage .overlay-canvas {
+  pointer-events: none;
+  z-index: 2;
+}
+
+/*
+ * The camera <video> must stay in the DOM (iOS) and be composited, otherwise
+ * browsers throttle requestVideoFrameCallback. It sits under the opaque WebGL
+ * canvas with a near-zero opacity, so it is never visible.
+ */
+.camera-video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 90px;
+  opacity: 0.01;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.stage .gl-canvas {
+  z-index: 1;
+}
+
+/* ───────── Debug ───────── */
+.debug-panel {
+  position: absolute;
+  z-index: 45;
+  top: calc(62px + var(--safe-t));
+  left: calc(8px + var(--safe-l));
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  padding: 6px 8px 8px;
+  border-radius: 12px;
+  background: rgba(5, 8, 12, 0.82);
+  border: 1px solid rgba(92, 200, 255, 0.25);
+  font:
+    500 11.5px/1.45 ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    Consolas,
+    monospace;
+  color: #cfe3f5;
+}
+
+.debug-toggle {
+  color: var(--chakra);
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 4px;
+}
+
+.debug-title {
+  margin-top: 6px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.debug-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.debug-row span:last-child {
+  text-align: right;
+  color: #fff;
+  white-space: pre;
+}
+
+.debug-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.debug-buttons button {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(92, 200, 255, 0.12);
+  border: 1px solid rgba(92, 200, 255, 0.35);
+  color: #e8eef6;
+  font: inherit;
+}
+
+.debug-buttons button:hover {
+  background: rgba(92, 200, 255, 0.25);
+}

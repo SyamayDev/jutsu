@@ -13,6 +13,9 @@ import { env, setDebug } from './env';
 import { log } from './logger';
 import { SettingsStore } from './settings';
 import { clearAll, writeString } from './storage';
+import type { Engine } from './Engine';
+
+const loadEngine = () => import('./Engine');
 
 export type AppState = 'start' | 'starting' | 'running' | 'error';
 
@@ -28,10 +31,13 @@ export class App {
   private readonly settingsSheet: SettingsSheet;
   private state: AppState = 'start';
   private readonly unsubs: (() => void)[] = [];
+  private readonly stage: HTMLElement;
+  private engine: Engine | null = null;
 
   constructor(container: HTMLElement) {
     this.root = container;
-    this.root.append(h('div', { class: 'stage', 'data-stage': '' }));
+    this.stage = h('div', { class: 'stage', 'data-stage': '' });
+    this.root.append(this.stage);
     this.start = new StartScreen(this.root, () => void this.begin());
     this.topBar = new TopBar(this.root, {
       onLang: (l: Lang) => setLang(l),
@@ -59,6 +65,17 @@ export class App {
       onLangChange(() => this.updateDocumentMeta()),
     );
     this.updateDocumentMeta();
+    this.prefetchEngine();
+  }
+
+  /** Warms the cache for the three.js/MediaPipe chunk so "begin" reacts instantly. */
+  private prefetchEngine(): void {
+    const run = () => void loadEngine().catch(() => undefined);
+    const ric = (
+      window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+    ).requestIdleCallback;
+    if (ric) ric(run, { timeout: 4000 });
+    else window.setTimeout(run, 2500);
   }
 
   get appState(): AppState {
@@ -70,29 +87,64 @@ export class App {
   }
 
   private currentTier(): TierName | null {
-    return null;
+    return this.engine?.tier ?? null;
   }
 
-  /** Begin button handler. Guarded so double clicks never start two pipelines. */
+  /**
+   * Begin button handler. Guarded by the state machine so a double click can
+   * never open two camera streams or two render loops.
+   */
   async begin(): Promise<void> {
     if (this.state === 'starting' || this.state === 'running') return;
     this.state = 'starting';
+    this.errors.hide();
+    let engine: Engine | null = null;
     try {
-      if (!window.isSecureContext)
-        throw Object.assign(new Error('Not a secure context'), { name: 'SecurityError' });
+      if (!window.isSecureContext) {
+        throw Object.assign(new Error('Camera requires HTTPS or localhost'), { name: 'SecurityError' });
+      }
       this.start.setLoading('camera', null);
-      // The camera / vision / render engine is attached in milestone M1.
-      log.info('engine not available yet');
-      this.state = 'start';
-      this.start.resetLoading();
+      const { Engine } = await loadEngine();
+      engine = new Engine({
+        stage: this.stage,
+        settings: this.settings,
+        toaster: this.toaster,
+        onFatal: (kind, err) => this.onFatal(kind, err),
+      });
+      this.engine = engine;
+      await engine.start((stage, fraction) => this.start.setLoading(stage, fraction));
+      if (this.engine !== engine) return;
+      this.state = 'running';
+      this.enterStage();
     } catch (err) {
+      if (engine) {
+        engine.destroy();
+        if (this.engine === engine) this.engine = null;
+      }
       this.fail(classifyError(err), err);
     }
+  }
+
+  private enterStage(): void {
+    this.start.leave();
+    this.topBar.setStage(true);
+    this.stage.focus?.();
+  }
+
+  /** Runtime failure after start (camera unplugged, WebGL context not restored). */
+  private onFatal(kind: ErrorKind, err: unknown): void {
+    if (this.state !== 'running') return;
+    this.engine?.destroy();
+    this.engine = null;
+    this.topBar.setStage(false);
+    this.start.show();
+    this.fail(kind, err);
   }
 
   private fail(kind: ErrorKind, err: unknown): void {
     log.handled('start failed', kind, err);
     this.state = 'error';
+    this.start.resetLoading();
     const details = err instanceof Error ? `${err.name}: ${err.message}` : err ? String(err) : null;
     this.errors.show(kind, details, () => {
       this.state = 'start';
@@ -103,6 +155,7 @@ export class App {
 
   private toggleDebug(): void {
     setDebug(!env.debug);
+    this.engine?.setDebug(env.debug);
     this.toaster.show(env.debug ? 'toast.debugOn' : 'toast.debugOff');
   }
 
@@ -116,6 +169,8 @@ export class App {
 
   destroy(): void {
     for (const u of this.unsubs.splice(0)) u();
+    this.engine?.destroy();
+    this.engine = null;
     this.help.destroy();
     this.settingsSheet.destroy();
     this.errors.hide();
