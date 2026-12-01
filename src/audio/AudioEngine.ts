@@ -105,6 +105,11 @@ export class AudioEngine {
     return this.rec?.stream ?? null;
   }
 
+  /** Target master level (0 when muted). */
+  get level(): number {
+    return this.muted ? 0 : this.volume;
+  }
+
   setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
     this.applyGain();

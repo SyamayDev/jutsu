@@ -1,29 +1,54 @@
 import { AudioEngine } from '../audio/AudioEngine';
+import { canvasToBlob, captureName, saveFile, watermark } from '../capture/photo';
+import { extensionFor, VideoRecorder } from '../capture/videoRecorder';
+import type { EngineJutsuId, GestureFrame } from '../gestures/GestureEngine';
 import type { Lang } from '../i18n';
-import { getLang, onLangChange, setLang } from '../i18n';
+import { getLang, onLangChange, setLang, t } from '../i18n';
+import { jutsuMeta } from '../jutsu/meta';
+import { Exam } from '../modes/challenge';
+import { MasteryStore } from '../modes/mastery';
+import { ActionBar, RecIndicator } from '../ui/actionBar';
 import { h } from '../ui/dom';
 import type { ErrorKind } from '../ui/errors';
 import { ErrorScreen, classifyError } from '../ui/errors';
+import { ExamCard, ExamSheet } from '../ui/sheets/examSheet';
 import { HelpSheet } from '../ui/sheets/helpSheet';
+import { ScrollSheet } from '../ui/sheets/scrollSheet';
 import type { TierName } from '../ui/sheets/settingsSheet';
 import { SettingsSheet } from '../ui/sheets/settingsSheet';
 import { StartScreen } from '../ui/startScreen';
 import { Toaster } from '../ui/toast';
 import { TopBar } from '../ui/topBar';
+import { Tutorial } from '../ui/tutorial';
+import type { Engine } from './Engine';
 import { env, setDebug } from './env';
 import { log } from './logger';
 import { SettingsStore } from './settings';
-import { clearAll, writeString } from './storage';
-import type { Engine } from './Engine';
+import { clearAll, removeKey, writeString } from './storage';
 
 const loadEngine = () => import('./Engine');
 
 export type AppState = 'start' | 'starting' | 'running' | 'error';
 
-/** Top-level orchestrator: owns the UI shell and (from M1) the camera/vision/render engine. */
+/** Phones and tablets (primary input is touch) get the share sheet; laptops with a touchscreen still download. */
+function isTouchDevice(): boolean {
+  try {
+    return matchMedia('(pointer: coarse)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Top-level orchestrator: owns the UI shell (start screen, bars, sheets,
+ * toasts, error screens), the persistent stores (settings, mastery, exam)
+ * and, once started, the camera/vision/render engine.
+ */
 export class App {
   readonly settings = new SettingsStore();
   readonly audio = new AudioEngine();
+  readonly mastery = new MasteryStore();
+  readonly exam = new Exam();
   readonly root: HTMLElement;
   readonly toaster: Toaster;
   private readonly topBar: TopBar;
@@ -31,10 +56,19 @@ export class App {
   private readonly errors: ErrorScreen;
   private readonly help: HelpSheet;
   private readonly settingsSheet: SettingsSheet;
+  private readonly scrollSheet: ScrollSheet;
+  private readonly examSheet: ExamSheet;
+  private readonly examCard: ExamCard;
+  private readonly tutorial: Tutorial;
+  private readonly recorder = new VideoRecorder();
+  private readonly recIndicator: RecIndicator;
+  private readonly actionBar: ActionBar;
   private state: AppState = 'start';
   private readonly unsubs: (() => void)[] = [];
+  private engineUnsubs: (() => void)[] = [];
   private readonly stage: HTMLElement;
   private engine: Engine | null = null;
+  private capturing = false;
 
   constructor(container: HTMLElement) {
     this.root = container;
@@ -58,6 +92,26 @@ export class App {
       resetAll: () => this.resetAll(),
       canVibrate: typeof navigator !== 'undefined' && 'vibrate' in navigator,
     });
+    this.scrollSheet = new ScrollSheet(
+      this.root,
+      this.mastery,
+      () => this.engine?.segmentationAvailable ?? true,
+      () => this.tutorial.onScrollOpened(),
+    );
+    this.examSheet = new ExamSheet(this.root, this.exam, () => this.startExam());
+    this.examCard = new ExamCard(this.root, () => this.cancelExam());
+    this.tutorial = new Tutorial(this.root, () => this.scrollSheet.open());
+    this.recIndicator = new RecIndicator(this.root);
+    this.actionBar = new ActionBar(
+      this.root,
+      {
+        onScroll: () => this.scrollSheet.toggle(),
+        onExam: () => this.examSheet.toggle(),
+        onPhoto: () => void this.takePhoto(),
+        onRecord: () => this.toggleRecording(),
+      },
+      this.recorder.supported,
+    );
 
     this.topBar.setSound(this.settings.get().sound);
     this.unsubs.push(
@@ -129,6 +183,7 @@ export class App {
       await engine.start((stage, fraction) => this.start.setLoading(stage, fraction));
       if (this.engine !== engine) return;
       this.state = 'running';
+      this.bindEngine(engine);
       this.enterStage();
     } catch (err) {
       if (engine) {
@@ -139,20 +194,139 @@ export class App {
     }
   }
 
+  private bindEngine(engine: Engine): void {
+    this.engineUnsubs.push(
+      engine.events.on('cast', (id) => this.onCast(id)),
+      engine.events.on('jutsu', (ev) => {
+        // A jutsu the device cannot do still moves the tutorial along.
+        if (ev.type === 'unsupported') this.tutorial.onJutsu(ev.id);
+      }),
+      engine.events.on('frame', (f) => this.onFrame(f)),
+    );
+  }
+
   private enterStage(): void {
     this.start.leave();
     this.topBar.setStage(true);
-    this.stage.focus?.();
+    this.actionBar.setActive(true);
+    this.tutorial.maybeStart();
+  }
+
+  /** A jutsu was performed: mastery, exam, tutorial. */
+  private onCast(id: EngineJutsuId): void {
+    if (this.mastery.record(id)) {
+      this.toaster.show('toast.mastered', { name: t(jutsuMeta(id).nameKey) });
+      if (this.mastery.allMastered) this.audio.play('chime');
+    }
+    this.tutorial.onJutsu(id);
+    if (id !== 'combo' && this.exam.state.phase === 'running') {
+      const r = this.exam.performed(id, performance.now());
+      if (r === 'hit') {
+        this.audio.play('success');
+        this.showExamCard();
+      } else if (r === 'done') {
+        this.audio.play('success');
+        this.examCard.hide();
+        this.examSheet.open();
+      }
+    }
+  }
+
+  private onFrame(_f: GestureFrame): void {
+    if (this.exam.state.phase === 'running') this.examCard.setTime(this.exam.elapsed(performance.now()));
+    this.recIndicator.update(this.recorder.recording ? this.recorder.elapsed() : null);
+  }
+
+  private startExam(): void {
+    if (!this.engine) return;
+    this.exam.start(performance.now(), this.engine.segmentationAvailable);
+    this.showExamCard();
+  }
+
+  private showExamCard(): void {
+    const s = this.exam.state;
+    const target = this.exam.target;
+    if (s.phase !== 'running' || !target) return;
+    this.examCard.show(target, s.index);
+  }
+
+  private cancelExam(): void {
+    this.exam.cancel();
+    this.examCard.hide();
+  }
+
+  // ───────── photo & video ─────────
+
+  private async takePhoto(): Promise<void> {
+    const engine = this.engine;
+    if (!engine || this.capturing) return;
+    this.capturing = true;
+    try {
+      const frame = await engine.captureFrame();
+      watermark(frame);
+      this.shutter();
+      const blob = await canvasToBlob(frame, 'image/png');
+      const result = await saveFile(blob, `${captureName()}.png`, isTouchDevice());
+      if (result !== 'cancelled') this.toaster.show('toast.photoSaved');
+    } catch (err) {
+      log.handled('photo failed', err);
+      this.toaster.show('toast.photoFailed');
+    } finally {
+      this.capturing = false;
+    }
+  }
+
+  private shutter(): void {
+    this.audio.play('shutter');
+    const el = h('div', {
+      class: `shutter${this.settings.get().reduceFlash ? ' soft' : ''}`,
+      'aria-hidden': 'true',
+    });
+    this.root.append(el);
+    window.setTimeout(() => el.remove(), 700);
+  }
+
+  private toggleRecording(): void {
+    const engine = this.engine;
+    if (!engine) return;
+    if (this.recorder.busy) {
+      this.recorder.stop();
+      return;
+    }
+    const ok = this.recorder.start(engine.glCanvas, this.audio.recordStream, (blob, capped) => {
+      this.actionBar.setRecording(false);
+      this.recIndicator.update(null);
+      if (!blob) {
+        this.toaster.show('toast.recordFailed');
+        return;
+      }
+      const name = `${captureName()}.${extensionFor(this.recorder.mime ?? 'video/webm')}`;
+      void saveFile(blob, name, isTouchDevice()).then((r) => {
+        if (r !== 'cancelled') this.toaster.show(capped ? 'toast.recordLimit' : 'toast.recordSaved');
+      });
+    });
+    if (ok) this.actionBar.setRecording(true);
+    else this.toaster.show('toast.recordFailed');
   }
 
   /** Runtime failure after start (camera unplugged, WebGL context not restored). */
   private onFatal(kind: ErrorKind, err: unknown): void {
     if (this.state !== 'running') return;
-    this.engine?.destroy();
-    this.engine = null;
+    this.stopEngine();
     this.topBar.setStage(false);
     this.start.show();
     this.fail(kind, err);
+  }
+
+  private stopEngine(): void {
+    for (const u of this.engineUnsubs.splice(0)) u();
+    this.recorder.destroy();
+    this.actionBar.setRecording(false);
+    this.recIndicator.update(null);
+    this.actionBar.setActive(false);
+    this.cancelExam();
+    this.engine?.destroy();
+    this.engine = null;
   }
 
   private fail(kind: ErrorKind, err: unknown): void {
@@ -173,21 +347,26 @@ export class App {
     this.toaster.show(env.debug ? 'toast.debugOn' : 'toast.debugOff');
   }
 
-  /** Clears settings, mastery and exam records. The display language is kept. */
+  /** Clears settings, mastery, exam records and the tutorial flag. The display language is kept. */
   resetAll(): void {
     clearAll();
     writeString('lang', getLang());
     this.settings.reset();
+    this.mastery.reset();
+    this.exam.resetRecord();
+    removeKey('tutorial');
     this.toaster.show('toast.resetDone');
   }
 
   destroy(): void {
     for (const u of this.unsubs.splice(0)) u();
-    this.engine?.destroy();
-    this.engine = null;
+    this.stopEngine();
     this.audio.destroy();
-    this.help.destroy();
-    this.settingsSheet.destroy();
+    for (const s of [this.help, this.settingsSheet, this.scrollSheet, this.examSheet]) s.destroy();
+    this.examCard.destroy();
+    this.tutorial.destroy();
+    this.recIndicator.destroy();
+    this.actionBar.destroy();
     this.errors.hide();
     this.toaster.destroy();
     this.topBar.destroy();

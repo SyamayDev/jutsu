@@ -129,6 +129,11 @@ export class SkeletonOverlay {
     return { w: this.w, h: this.h };
   }
 
+  /** Whether hands are currently drawn (tests). */
+  get isDrawn(): boolean {
+    return this.drawn;
+  }
+
   destroy(): void {
     this.canvas.remove();
   }

@@ -104,3 +104,25 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
       naik. Rasenshuriken/Chidori terlihat lebih besar dengan percikan emas. Dua kepalan lagi → mode berakhir.
 - [ ] **Kombo** — Tajū (tahan silang > 2,5 dtk), lepas, lalu buka telapak kanan: klon ikut memegang Rasenshuriken (tertunda).
       Coba juga Chidori/Eisō/Ōdama.
+
+## 7. Fitur pendukung (M6)
+
+- [ ] **Tutorial** muncul pada pemakaian pertama: telapak kanan → telapak kiri → segel silang → tombol "Buka Gulungan".
+      Setiap langkah maju sendiri saat jutsu terpicu. Reload → tutorial tidak muncul lagi. (Reset di Pengaturan
+      memunculkannya kembali.)
+- [ ] **Action bar** bawah (Gulungan, Ujian, Foto, Rekam) hilang setelah 4 dtk tanpa sentuhan, muncul lagi saat layar
+      disentuh / mouse digerakkan. Tidak menutupi tangan saat melakukan jutsu di HP potret.
+- [ ] **Gulungan** — lakukan satu jutsu 3× → toast "Dikuasai: …", status di Gulungan berubah "Dikuasai ✓", jumlah
+      pemakaian bertambah. Progres "x/10" naik.
+- [ ] **Ujian Chūnin** — mulai ujian, lakukan 5 jutsu yang diminta. Jutsu yang salah tidak dihitung; suara sukses tiap
+      langkah; hasil berisi waktu, peringkat (S/A/B/C) dan rekor. Reload → rekor tetap tersimpan.
+- [ ] **Foto** — desktop: file `ninjutsu-YYYYMMDD-HHMMSS.png` terunduh, berisi efek + watermark `忍術 · ninjutsu`
+      di pojok kanan bawah. **HP**: share sheet muncul (simpan ke galeri / kirim); jika batal, tidak ada toast.
+- [ ] **Rekam** — tekan Rekam, lakukan beberapa jutsu, tekan Stop: video terunduh (desktop) / share sheet (HP), **ada
+      suaranya**, gerakan mulus. Biarkan merekam > 30 dtk → berhenti sendiri dengan toast "Rekaman berhenti di 30 detik".
+- [ ] Putar HP (potret ↔ landscape) saat merekam → rekaman tetap berjalan dan file tetap bisa diputar.
+- [ ] iPhone Safari: tombol Rekam mungkin tidak muncul (MediaRecorder/mp4 tergantung versi iOS) — catat versinya.
+- [ ] **Getaran** (Android Chrome): HP bergetar saat lempar, Kawarimi, Chakra Mode, dan api Katon; matikan "Getaran" di
+      Pengaturan → tidak bergetar lagi.
+- [ ] Tambahkan ke layar utama (Chrome Android: menu ⋮ → *Add to Home screen*; Safari: Share → *Add to Home Screen*):
+      ikon 忍 tampil, aplikasi terbuka layar penuh dengan latar gelap.

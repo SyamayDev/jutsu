@@ -50,8 +50,21 @@ export async function waitFrames(page: Page, min = 10): Promise<void> {
   );
 }
 
-/** Starts the app (`?debug=1` exposes window.__NINJUTSU__) and waits for the render loop. */
-export async function startApp(page: Page, query = 'debug=1'): Promise<void> {
+/** Marks the first-run tutorial as done so it does not cover the stage. */
+export async function skipTutorial(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('ninjutsu:v1:tutorial', 'done'));
+}
+
+/**
+ * Starts the app (`?debug=1` exposes window.__NINJUTSU__) and waits for the
+ * render loop. The first-run tutorial is skipped unless `tutorial` is true.
+ */
+export async function startApp(
+  page: Page,
+  query = 'debug=1',
+  opts: { tutorial?: boolean } = {},
+): Promise<void> {
+  if (!opts.tutorial) await skipTutorial(page);
   await page.goto(`/?${query}`);
   await page.locator('[data-action=begin]').click();
   await waitFrames(page);

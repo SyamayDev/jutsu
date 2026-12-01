@@ -28,6 +28,15 @@ import { Odama } from './Odama';
 import { Rasenshuriken } from './Rasenshuriken';
 import { Throw } from './Throw';
 
+/** Live `prefers-reduced-motion` query: `matches` follows OS changes without a listener. */
+const motionQuery: MediaQueryList | null = (() => {
+  try {
+    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+  } catch {
+    return null;
+  }
+})();
+
 export interface ManagerDeps {
   renderer: Renderer;
   history: FrameHistory;
@@ -121,7 +130,8 @@ export class JutsuManager {
     const r = this.deps.renderer;
     const settings = this.deps.settings();
     this.flash.reduce = settings.reduceFlash;
-    this.shake.reduce = settings.reduceFlash;
+    // Reduced motion always tones the shake down, even with "reduce flashes" off.
+    this.shake.reduce = settings.reduceFlash || (motionQuery?.matches ?? false);
     this.deps.titles.enabled = settings.showTitles;
     this.lights.length = 0;
     const chakra = frame.jutsu.chakra.phase === 'active';

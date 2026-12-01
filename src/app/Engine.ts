@@ -8,6 +8,7 @@ import { MASK_H, MASK_W, SCENE_H, SCENE_W, SynthScene } from '../dev/synthScene'
 import { timingFor } from '../gestures/config';
 import {
   ALL_JUTSU,
+  type EngineJutsuId,
   GestureEngine,
   type FaceModelState,
   type GestureEvent,
@@ -147,7 +148,12 @@ export class Engine {
   readonly gestures = new GestureEngine();
   frame: GestureFrame | null = null;
   /** Jutsu activations / releases, for the shell (titles, mastery, exam, tutorial, sound). */
-  readonly events = new Emitter<{ jutsu: GestureEvent; frame: GestureFrame }>();
+  /**
+   * jutsu: raw activate/release/unsupported events · cast: a jutsu was really
+   * performed (Katon counts when the fire comes out) · frame: every tick.
+   */
+  readonly events = new Emitter<{ jutsu: GestureEvent; cast: EngineJutsuId; frame: GestureFrame }>();
+  private katonFiring = false;
   faceModel: FaceModelState = env.sim ? (env.noFace ? 'failed' : 'ready') : 'loading';
   private readonly hud: Hud;
   private readonly titles: TitleOverlay;
@@ -190,7 +196,7 @@ export class Engine {
     this.renderer.onContextRestored(() => this.handleContextRestored());
 
     // Synthetic hands are available in debug mode (keys 1–0) and drive everything in sim mode.
-    if (env.debug) {
+    if (env.debug || env.sim) {
       this.scene = new SynthScene();
       this.synthetic = new SyntheticSource(() => this.syntheticHands());
     }
@@ -245,6 +251,7 @@ export class Engine {
     this.setupGraphics();
     this.bindSettings();
     if (env.debug) this.enableDebug();
+    else if (env.sim) this.exposeDebug();
     this.running = true;
     this.startedAt = performance.now();
     this.lastNow = this.startedAt;
@@ -586,7 +593,11 @@ export class Engine {
       if (ev.type === 'unsupported') this.opts.toaster.show('toast.unsupported');
       this.jutsu?.onEvent(ev, now);
       this.events.emit('jutsu', ev);
+      if (ev.type === 'activate' && ev.id !== 'katon') this.events.emit('cast', ev.id);
     }
+    const firing = f.jutsu.katon.phase === 'active' && f.jutsu.katon.sub === 'fire';
+    if (firing && !this.katonFiring) this.events.emit('cast', 'katon');
+    this.katonFiring = firing;
     this.events.emit('frame', f);
     for (const id of ALL_JUTSU) {
       const j = f.jutsu[id];
@@ -771,6 +782,7 @@ export class Engine {
           ['inference fps', this.stats.infer.value.toFixed(1)],
           ['hand ms', (src?.lastInferenceMs ?? 0).toFixed(1)],
           ['seg ms', (this.segmenter?.lastMs ?? 0).toFixed(1)],
+          ['face ms', this.face ? this.face.lastMs.toFixed(1) : this.faceModel],
           ['tier', `${this.tier}${this.settings.quality === 'auto' ? ' (auto)' : ''}`],
           ['delegate', tracker ? tracker.delegate : env.sim ? 'synthetic' : '—'],
           ['source', src?.kind ?? '—'],
@@ -797,6 +809,35 @@ export class Engine {
 
   private exposeDebug(): void {
     (window as unknown as { __NINJUTSU__: unknown }).__NINJUTSU__ = debugApi(this);
+  }
+
+  settingsSnapshot(): Readonly<Settings> {
+    return this.settings;
+  }
+
+  get titlesEnabled(): boolean {
+    return this.titles.enabled;
+  }
+
+  get hudVisible(): boolean {
+    return this.hud.visible;
+  }
+
+  get skeletonDrawn(): boolean {
+    return this.overlay.isDrawn;
+  }
+
+  get historyLength(): number {
+    return this.history?.length ?? 0;
+  }
+
+  get audioLevel(): number {
+    return this.opts.audio.level;
+  }
+
+  /** The WebGL canvas (video recording). */
+  get glCanvas(): HTMLCanvasElement {
+    return this.canvas;
   }
 
   /** Inference delegate in use (debug). */
@@ -878,6 +919,23 @@ function debugApi(engine: Engine): Record<string, unknown> {
     },
     get faceModel() {
       return engine.faceModel;
+    },
+    /** Observable effects of the settings (E2E checks every option does something). */
+    get effects() {
+      const s = engine.settingsSnapshot();
+      return {
+        reduceFlash: engine.jutsu?.flash.reduce ?? null,
+        reduceShake: engine.jutsu?.shake.reduce ?? null,
+        titles: engine.titlesEnabled,
+        hud: engine.hudVisible,
+        skeletonDrawn: engine.skeletonDrawn,
+        holdCross: timingFor(s.sensitivity).hold.cross,
+        mirror: engine.map.mirror,
+        tier: engine.tier,
+        historyFrames: engine.historyLength,
+        audioLevel: engine.audioLevel,
+        persistLeft: engine.frame?.persistLeft ?? 0,
+      };
     },
     get hands() {
       return engine.observations.map((o) => ({

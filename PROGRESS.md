@@ -13,10 +13,10 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | M3 — Parity web asli | ✅ selesai |
 | M4 — Jutsu baru I | ✅ selesai |
 | M5 — Jutsu baru II | ✅ selesai |
-| M6 — Fitur pendukung | ⏳ berikutnya |
-| M7 — Polish dan rilis | — |
+| M6 — Fitur pendukung | ✅ selesai |
+| M7 — Polish dan rilis | ⏳ berikutnya |
 
-**Milestone aktif:** M6.
+**Milestone aktif:** M7.
 
 ## M0 — Fondasi (DoD)
 
@@ -112,6 +112,37 @@ milestone aktif tanpa mengulang yang sudah selesai.
 - [x] E2E jutsu 9, 10, K lolos; screenshot diperiksa (lihat Keputusan 35)
 - [x] `npm run check` lolos; `npm run e2e` 47/47 lolos
 
+## M6 — Fitur pendukung (DoD)
+
+- [x] **Gulungan Jutsu**: 10 jutsu + kombo (kanji, romaji, nama, gestur, ilustrasi), status "Dikuasai ✓"/"Belum dikuasai",
+      jumlah pemakaian, progres "x/10 dikuasai", perayaan saat semua dikuasai; dikuasai = 3× dipakai (Keputusan 37)
+- [x] **Ujian Chūnin**: 5 jutsu acak berbeda (yang butuh segmentasi dilewati jika tidak didukung), kartu "Lakukan:" + petunjuk +
+      timer + langkah n/5, suara sukses, hasil total waktu + peringkat S/A/B/C + rekor terbaik tersimpan, batal
+- [x] **Tutorial pertama kali**: telapak kanan → telapak kiri → segel silang → buka Gulungan; maju otomatis, Lewati, status
+      tersimpan; jutsu yang tidak didukung perangkat tetap memajukan langkah
+- [x] **Foto**: frame kanvas tepat setelah render + watermark `忍術 · ninjutsu` + efek shutter (lembut jika "Kurangi kilatan") →
+      `ninjutsu-YYYYMMDD-HHMMSS.png`; Web Share API berisi file di perangkat sentuh, selain itu unduh
+- [x] **Rekam**: `MediaRecorder` dari `canvas.captureStream(30)` + audio Web Audio, deteksi mimeType (webm vp9/vp8, mp4),
+      maks 30 dtk, indikator merah + timer, tombol disembunyikan jika tidak didukung; aman saat resize/rotasi (kanvas tidak
+      pernah diganti)
+- [x] **Action bar** (Gulungan, Ujian, Foto, Rekam) sembunyi otomatis setelah 4 dtk, muncul lagi saat sentuh/mouse/keyboard;
+      tetap tampil selama merekam; menyingkir saat panel terbuka
+- [x] **Getaran** pada momen besar (lempar, ledakan, Kawarimi, Chakra, api) jika didukung dan diaktifkan
+- [x] **Manifest** + ikon (sudah sejak M0), dapat ditambahkan ke layar utama
+- [x] **Semua opsi pengaturan berfungsi — dites E2E satu per satu**: bahasa, suara, volume, kualitas, kamera depan/belakang
+      (constraint `getUserMedia` diperiksa), cermin, kerangka tangan, HUD, nama jutsu, kurangi kilatan, getaran (spy
+      `navigator.vibrate`), sensitivitas (waktu tahan ×0,7/1/1,4), tukar tangan (telapak kanan memicu Chidori), durasi Kawarimi
+      (3 dtk vs 5 dtk diukur), durasi klon (5 dtk vs 8 dtk diukur), reset (dengan konfirmasi)
+- [x] Unit test baru: penguasaan, ujian (peringkat, pemilihan, alur, rekor, data rusak), perekam (batas 30 dtk, tidak bisa mulai
+      dua kali selama file belum selesai, error hanya sekali)
+- [x] **E2E skenario 4–7**: 4 diulang (11 jutsu tanpa regresi), 5 ujian selesai di simulasi + rekor tersimpan setelah reload,
+      6 foto PNG (signature + dimensi = kanvas), 7 viewport 390×844 & 1440×900 (tanpa scroll halaman, semua target ≥ 44 px di
+      dalam layar, panel muat); plus rekam, tutorial, auto-hide, penguasaan, panel Gulungan/Ujian (klik + Esc)
+- [x] Temuan dari tes/screenshot yang diperbaiki: tombol ID/EN hanya 38 px (kini 44×44 dengan pil visual 36 px); action bar
+      terlihat menembus panel kaca di HP; perekam bisa dimulai ulang saat file sebelumnya belum selesai (race); getar layar
+      kini juga mengikuti `prefers-reduced-motion` walau "Kurangi kilatan" dimatikan
+- [x] `npm run check` lolos (126 unit test); `npm run e2e` 67/67 lolos (8,4 menit); screenshot ujian, foto, tutorial, Gulungan, viewport diperiksa
+
 ## Keputusan
 
 1. **TypeScript 6.0.3**, bukan 7.x: `typescript-eslint` 8.74 baru mendukung `typescript <6.1`.
@@ -195,6 +226,14 @@ milestone aktif tanpa mengulang yang sudah selesai.
     Chakra terlalu tebal serta bocor ke dalam tubuh; keduanya diredam dan pita aura dibatasi ke luar siluet.
 36. **Bola api memakai alpha premultiplied** (`ONE, ONE_MINUS_SRC_ALPHA`) agar tepi asap bisa menggelapkan video sementara inti
     api menambah cahaya HDR.
+
+37. **Dikuasai = 3× pemakaian** (spesifikasi tidak menentukan ambang). Kombo dihitung sebagai bonus di luar "x/10".
+38. **Katon dihitung saat api keluar**, bukan saat segel Tiger selesai — itulah momen jutsu benar-benar terjadi (penguasaan,
+    ujian, tutorial). Jutsu lain dihitung saat `activate`.
+39. **Ujian melewati jutsu yang tidak didukung perangkat** (tanpa segmentasi), agar ujian selalu bisa diselesaikan.
+40. **Foto memakai share sheet hanya bila input utama perangkat adalah sentuhan** (`pointer: coarse`); laptop layar sentuh
+    tetap mengunduh. Jika share gagal (mis. aktivasi pengguna kedaluwarsa), otomatis jatuh ke unduhan.
+41. **Mode simulasi tanpa panel debug** dengan `?sim=1&debug=0` (screenshot bersih untuk README dan tes pengaturan).
 
 ## Masalah terbuka
 

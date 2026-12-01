@@ -103,7 +103,7 @@ export const id = {
   'scroll.mastered': 'Dikuasai ✓',
   'scroll.notMastered': 'Belum dikuasai',
   'scroll.uses': 'Dipakai {n}×',
-  'scroll.rule': 'Keluarkan sebuah jutsu {n} kali untuk menguasainya.',
+  'scroll.rule': 'Keluarkan jutsu yang sama {n} kali untuk menguasainya.',
   'scroll.allMastered': 'Semua jutsu dikuasai! Kamu ninja sejati.',
   'scroll.bonus': 'Bonus',
   'scroll.needsSegmentation': 'Butuh segmentasi tubuh — tidak didukung perangkat ini.',

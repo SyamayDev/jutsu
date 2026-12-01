@@ -1,6 +1,6 @@
 /** Runtime flags read once from the URL (`?debug=1&sim=1`). */
 export interface AppEnv {
-  /** Debug HUD, logs and `window.__NINJUTSU__`. Also toggled by tapping the logo 5 times. */
+  /** Debug panel, skeleton labels, logs. Also toggled by tapping the logo 5 times. */
   debug: boolean;
   /** Fully synthetic input (hands, person mask, face and video); no camera or models needed. */
   sim: boolean;
@@ -22,7 +22,8 @@ function readFlags(): AppEnv {
   const on = (k: string) => params.get(k) === '1' || params.get(k) === 'true';
   const sim = on('sim');
   return {
-    debug: on('debug') || sim,
+    // Sim mode shows the debug panel unless `debug=0` (clean screenshots, settings tests).
+    debug: on('debug') || (sim && params.get('debug') !== '0'),
     sim,
     noFace: on('noface'),
     noSeg: on('noseg'),
