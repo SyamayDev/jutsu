@@ -175,8 +175,9 @@ void main() {
     vec4 L = uLight[i];
     float d = length(p - L.xy) / max(L.z, 1.0);
     float f = L.w * exp(-d * d * 3.2) * (1.0 - smoothstep(0.75, 1.0, d));
-    // Light picks up the surfaces it falls on (brighter surfaces reflect more).
-    col += uLightColor[i] * f * (0.12 + 0.88 * dot(col, vec3(0.33)));
+    // Lighting: proportional to the surface colour (like real light on albedo) plus a faint glow,
+    // so bright skin is tinted rather than blown out to white.
+    col += col * uLightColor[i] * f * 1.1 + uLightColor[i] * f * 0.06;
   }
   if (uTint.w > 0.0) col = mix(col, col * uTint.rgb * 1.35 + uTint.rgb * 0.06, uTint.w);
   if (uMaskDebug > 0.0) col = mix(col, col * 0.55 + vec3(0.1, 0.45, 0.75) * 0.45, user * uMaskDebug);

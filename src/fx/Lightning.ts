@@ -22,12 +22,13 @@ const FRAG = /* glsl */ `
 uniform vec3 uCore;
 uniform vec3 uGlow;
 uniform float uIntensity;
+uniform float uCoreW;
 varying float vAcross;
 varying float vAlong;
 varying float vGlow;
 void main() {
   float d = abs(vAcross);
-  float core = 1.0 - smoothstep(0.08, 0.2, d);
+  float core = 1.0 - smoothstep(uCoreW * 0.4, uCoreW, d);
   float glow = exp(-d * d * 7.0);
   // Fade the far end of each bolt.
   float tail = 1.0 - smoothstep(0.75, 1.0, vAlong);
@@ -64,7 +65,13 @@ export class Lightning {
   private readonly maxBolts: number;
   private used = 0;
 
-  constructor(maxBolts = 40, core = new THREE.Color(1, 1, 1), glowColor = new THREE.Color(0.55, 0.55, 1.4)) {
+  /** @param coreWidth fraction of the ribbon half-width that is white-hot core */
+  constructor(
+    maxBolts = 40,
+    core = new THREE.Color(1, 1, 1),
+    glowColor = new THREE.Color(0.55, 0.55, 1.4),
+    coreWidth = 0.2,
+  ) {
     this.maxBolts = maxBolts;
     const verts = maxBolts * MAX_POINTS * 2;
     this.pos = new Float32Array(verts * 3);
@@ -91,7 +98,12 @@ export class Lightning {
     this.geo.setIndex(new THREE.BufferAttribute(this.index, 1).setUsage(THREE.DynamicDrawUsage));
     this.geo.setDrawRange(0, 0);
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uCore: { value: core }, uGlow: { value: glowColor }, uIntensity: { value: 1 } },
+      uniforms: {
+        uCore: { value: core },
+        uGlow: { value: glowColor },
+        uIntensity: { value: 1 },
+        uCoreW: { value: coreWidth },
+      },
       vertexShader: VERT,
       fragmentShader: FRAG,
       transparent: true,

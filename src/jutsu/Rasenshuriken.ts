@@ -252,7 +252,7 @@ export class Rasenshuriken implements JutsuEffect {
       vis,
       formT,
       hand.palmNormal,
-      180 * ctx.tier.particles,
+      110 * ctx.tier.particles,
     );
     this.gather.update(ctx.dt);
     this.gold.update(ctx.dt);

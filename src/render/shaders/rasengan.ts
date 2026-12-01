@@ -20,6 +20,7 @@ uniform float uIntensity;
 uniform float uForm;      // 0..1 formation
 uniform vec3 uColor;
 uniform float uWild;      // Ōdama: rougher, larger swirl
+uniform float uBright;
 varying vec2 vUv;
 ${NOISE}
 vec2 rot(vec2 p, float a) { float c = cos(a); float s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -42,7 +43,23 @@ void main() {
   float glow = exp(-max(d - 0.95, 0.0) * 4.5) * (1.0 - sphere);
   col += uColor * glow * 0.45;
   float a = clamp(uIntensity, 0.0, 1.0);
-  gl_FragColor = vec4(col * a, 1.0);
+  gl_FragColor = vec4(col * a * uBright, 1.0);
+}
+`;
+
+/**
+ * Body of the energy ball (normal blending, drawn before the additive core):
+ * dims whatever is behind the sphere so the ball reads the same over bright
+ * skin and dark clothes alike.
+ */
+export const OCCLUDER_FRAG = /* glsl */ `
+uniform float uOpacity;
+uniform vec3 uTint;
+varying vec2 vUv;
+void main() {
+  float d = length((vUv - 0.5) * 2.0) / 0.42;
+  float a = (1.0 - smoothstep(0.82, 1.02, d)) * uOpacity;
+  gl_FragColor = vec4(uTint, a);
 }
 `;
 
@@ -67,7 +84,8 @@ float blade(float r, float th, float rot, float r0, float r1) {
   float hw = 0.34 * pow(1.0 - u, 0.8) + 0.015;
   float body = 1.0 - smoothstep(hw - 0.05, hw, abs(phi));
   float edge = smoothstep(hw * 0.55, hw, abs(phi)) * body;
-  return body + edge;
+  // Bodies fade out toward the core so the palm is not washed out; rims stay.
+  return body * smoothstep(0.0, 0.35, u) + edge;
 }
 void main() {
   vec2 p = (vUv - 0.5) * 2.0;

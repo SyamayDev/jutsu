@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BILLBOARD_VERT, RASENGAN_FRAG } from '../render/shaders/rasengan';
+import { BILLBOARD_VERT, OCCLUDER_FRAG, RASENGAN_FRAG } from '../render/shaders/rasengan';
 import { Billboards } from './Billboards';
 
 const TRAIL = 4;
@@ -15,16 +15,20 @@ export class RasenganBall {
   readonly group = new THREE.Group();
   private readonly core: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
+  private readonly body: THREE.Mesh;
+  private readonly bodyMat: THREE.ShaderMaterial;
+  private readonly bodyOpacity: number;
   private readonly wisps: Billboards;
   private readonly defs: Float32Array;
   private readonly n: number;
   private static geo: THREE.PlaneGeometry | null = null;
   private static users = 0;
 
-  constructor(maxWisps: number, color = new THREE.Color(0.42, 0.8, 1.6)) {
+  constructor(maxWisps: number, color = new THREE.Color(0.42, 0.8, 1.6), bright = 1) {
     RasenganBall.geo ??= new THREE.PlaneGeometry(1, 1);
     RasenganBall.users++;
     this.n = maxWisps;
+    const brightness = bright;
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -32,6 +36,7 @@ export class RasenganBall {
         uForm: { value: 1 },
         uColor: { value: color },
         uWild: { value: 0 },
+        uBright: { value: brightness },
       },
       vertexShader: BILLBOARD_VERT,
       fragmentShader: RASENGAN_FRAG,
@@ -42,9 +47,24 @@ export class RasenganBall {
     });
     this.core = new THREE.Mesh(RasenganBall.geo, this.mat);
     this.core.renderOrder = 52;
+    this.bodyOpacity = bright < 1 ? 0.62 : 0.55;
+    this.bodyMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uOpacity: { value: this.bodyOpacity },
+        uTint: { value: new THREE.Color(0.02, 0.06, 0.14) },
+      },
+      vertexShader: BILLBOARD_VERT,
+      fragmentShader: OCCLUDER_FRAG,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    this.body = new THREE.Mesh(RasenganBall.geo, this.bodyMat);
+    this.body.renderOrder = 50;
     this.wisps = new Billboards(maxWisps * TRAIL, 'glow');
     this.wisps.mesh.renderOrder = 53;
-    this.group.add(this.core, this.wisps.mesh);
+    this.group.add(this.body, this.core, this.wisps.mesh);
     this.group.visible = false;
     // Per wisp: radius factor, angular speed, phase, then two orbit basis vectors (u, v).
     this.defs = new Float32Array(maxWisps * 9);
@@ -90,6 +110,8 @@ export class RasenganBall {
     if (!visible) return;
     this.group.position.set(x, y, z);
     this.core.scale.setScalar(r / SPHERE_IN_QUAD);
+    this.body.scale.setScalar(r / SPHERE_IN_QUAD);
+    this.bodyMat.uniforms.uOpacity!.value = this.bodyOpacity * Math.min(1, intensity) * form;
     const u = this.mat.uniforms;
     u.uTime!.value = time;
     u.uIntensity!.value = intensity;
@@ -110,8 +132,8 @@ export class RasenganBall {
         b.offset[w * 3] = d[o + 3]! * c + d[o + 6]! * s;
         b.offset[w * 3 + 1] = d[o + 4]! * c + d[o + 7]! * s;
         b.offset[w * 3 + 2] = d[o + 5]! * c + d[o + 8]! * s;
-        b.size[w] = r * (0.16 - k * 0.03) * (1 + wild * 0.3);
-        const a = intensity * (1 - k / TRAIL) * 0.6;
+        b.size[w] = r * (0.12 - k * 0.022) * (1 - wild * 0.25);
+        const a = intensity * (1 - k / TRAIL) * 0.45;
         b.color[w * 4] = 0.55;
         b.color[w * 4 + 1] = 1.0;
         b.color[w * 4 + 2] = 1.6;
@@ -131,6 +153,7 @@ export class RasenganBall {
 
   dispose(): void {
     this.mat.dispose();
+    this.bodyMat.dispose();
     this.wisps.dispose();
     RasenganBall.users--;
     if (RasenganBall.users === 0) {

@@ -11,12 +11,12 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | M1 — Kamera dan vision | ✅ selesai |
 | M2 — Mesin gestur | ✅ selesai |
 | M3 — Parity web asli | ✅ selesai |
-| M4 — Jutsu baru I | ⏳ berikutnya |
-| M5 — Jutsu baru II | — |
+| M4 — Jutsu baru I | ✅ selesai |
+| M5 — Jutsu baru II | ⏳ berikutnya |
 | M6 — Fitur pendukung | — |
 | M7 — Polish dan rilis | — |
 
-**Milestone aktif:** M4.
+**Milestone aktif:** M5.
 
 ## M0 — Fondasi (DoD)
 
@@ -76,6 +76,22 @@ milestone aktif tanpa mengulang yang sudah selesai.
 - [x] Kilat & getar layar dengan batas fotosensitif (≤ 3 kilat/dtk; "Kurangi kilatan" → fade lembut, ≤ 1/dtk)
 - [x] E2E: keempat jutsu asli mencapai `active` lalu `idle` tanpa error (build produksi, tier Tinggi); screenshot `test-results/jutsu-01/03/05/07.png` diperiksa (lihat Keputusan 27–31 untuk perbaikan hasil pemeriksaan)
 - [x] `docs/QA.md` berisi langkah tes kamera asli untuk keempatnya
+- [x] `npm run check` lolos; `npm run e2e` 45/45 lolos
+
+## M4 — Jutsu baru I (DoD)
+
+- [x] **Lempar Rasenshuriken**: hanya setelah terbentuk ≥ 0,8 dtk; dorong (skala ≥ 1,2× minimum 250 ms) atau kibas cepat;
+      proyektil berputar makin cepat & membesar ke tengah layar (0,6 dtk) → kubah angin + ribuan jarum radial + getar
+      0,4 dtk + kilat (patuh "Kurangi kilatan") → pudar 1,2 dtk dengan debu; judul besar; whoosh + dentuman + angin; getar HP;
+      cooldown 1,5 dtk sebelum Rasenshuriken terbentuk lagi
+- [x] **Chidori Eisō**: tombak petir dari ujung telunjuk searah jari 5→8, tumbuh 0,25 dtk sampai 4 × ukuran tangan atau tepi
+      layar, inti 6–10 px, cabang kecil berkedip; zap + dengung listrik
+- [x] **Ōdama Rasengan**: bola raksasa di tengah kedua telapak (radius 0,45 × jarak telapak) mengikuti tangan, wisp lebih liar,
+      distorsi refraksi di tepi bola (Sedang/Tinggi), dengung rendah keras
+- [x] **Tajū Kage Bunshin**: gelombang tiap 0,6 dtk sampai batas tier (2/4/8), barisan depan ±1/±2, barisan belakang skala
+      0,78 lebih tinggi/gelap/blur, delay kelipatan 120 ms, judul saat gelombang pertama, bertahan sesuai pengaturan lalu hilang
+      satu per satu dengan asap berjeda; segel silang lagi memperpanjang
+- [x] E2E jutsu 2, 4, 6, 8 lolos (screenshot diperiksa); deteksi lempar lolos unit test (M2)
 - [x] `npm run check` lolos; `npm run e2e` 45/45 lolos
 
 ## Keputusan
@@ -151,6 +167,11 @@ milestone aktif tanpa mengulang yang sudah selesai.
     padding agar glow tidak terpotong jadi persegi.
 32. Skenario "align" memakai pose yang tidak memicu efek (dua jari + kepalan), agar efek tidak menutupi tangan saat
     menguji keselarasan kerangka.
+
+33. **Cahaya efek proporsional terhadap warna permukaan** (`col += col × light + glow kecil`), bukan aditif murni:
+    screenshot menunjukkan kulit terang "terbakar" jadi putih.
+34. **Bola energi punya badan semi-opak** (normal blending, sebelum lapisan aditif) agar Rasengan/Ōdama terbaca sama di atas
+    latar terang maupun gelap. Ledakan lemparan diredam (kilat 0,5, isian kubah lebih tipis) agar layar tidak putih total.
 
 ## Masalah terbuka
 

@@ -76,3 +76,17 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
 - [ ] Setelah Kawarimi selesai, tidak ada bekas siluet/kotak yang tertinggal.
 - [ ] Judul jutsu tampil dengan efek tinta dalam bahasa yang dipilih; matikan "Tampilkan nama jutsu" → judul tidak muncul.
 - [ ] Matikan suara di top bar → semua suara berhenti; nyalakan lagi → kembali.
+
+## 5. Jutsu baru I (M4)
+
+- [ ] **Lempar** — bentuk Rasenshuriken (tunggu bilah terbuka penuh), lalu **dorong telapak cepat ke kamera**: proyektil
+      membesar ke tengah layar lalu meledak (kubah angin, garis radial, layar bergetar, HP bergetar jika didukung).
+      Ulangi dengan **kibasan cepat** ke samping. Kibasan pelan / tangan bergerak biasa **tidak** melempar.
+- [ ] Setelah lemparan, Rasenshuriken tidak langsung muncul lagi (±1,5 dtk).
+- [ ] Dengan "Kurangi kilatan" aktif, ledakan tidak berkedip terang (hanya fade lembut) dan getaran layar kecil.
+- [ ] **Chidori Eisō** — tunjuk dengan telunjuk kiri: tombak petir lurus dari ujung jari mengikuti arah jari, berhenti di tepi
+      layar; tekuk jari lain dengan rapat agar tidak terbaca sebagai telapak terbuka.
+- [ ] **Ōdama** — hadapkan kedua telapak seperti memegang bola: bola besar muncul di antaranya, membesar/mengecil saat tangan
+      dijauhkan/didekatkan; menghadap kamera lagi → bola memudar (Rasenshuriken/Chidori boleh muncul setelahnya).
+- [ ] **Tajū** — tahan segel silang > 2,5 dtk: klon bertambah bergelombang (HP: maks 2–4, desktop Tinggi: 8), judul
+      多重影分身の術 muncul. Lepas segel: klon tetap ada ±12 dtk (atur di Pengaturan), lalu hilang satu per satu.

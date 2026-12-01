@@ -15,11 +15,14 @@ import type { Renderer } from '../render/Renderer';
 import type { Hud } from '../ui/hud';
 import type { TitleOverlay } from '../ui/titleOverlay';
 import { Chidori } from './Chidori';
+import { ChidoriEiso } from './ChidoriEiso';
 import type { FxContext, JutsuEffect } from './Jutsu';
 import { CloneLayer } from './KageBunshin';
 import { Kawarimi } from './Kawarimi';
 import type { ScrollId } from './meta';
+import { Odama } from './Odama';
 import { Rasenshuriken } from './Rasenshuriken';
+import { Throw } from './Throw';
 
 export interface ManagerDeps {
   renderer: Renderer;
@@ -37,6 +40,7 @@ const STINGER: Partial<Record<EngineJutsuId, ShotName>> = {
   kageBunshin: 'stinger',
   taju: 'stinger',
   chidori: 'zap',
+  eiso: 'zap',
   odama: 'stinger',
   combo: 'chime',
 };
@@ -86,7 +90,10 @@ export class JutsuManager {
       this.clones,
       new Kawarimi(this.scene, deps.plate, r.composite, r.gl, deps.hud),
       this.rasenshuriken,
+      new Throw(this.scene, this.rasenshuriken),
       new Chidori(this.scene),
+      new ChidoriEiso(this.scene),
+      new Odama(this.scene, r.composite),
     ];
   }
 
