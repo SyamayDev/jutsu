@@ -322,7 +322,7 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | Semua opsi pengaturan punya efek nyata | E2E per opsi (suara/volume, kualitas, kamera depan/belakang lewat constraint `getUserMedia`, cermin, kerangka, HUD, judul, kurangi kilatan, getaran, sensitivitas, tukar tangan, durasi Kawarimi & klon diukur, reset, bahasa) |
 | Responsif & aksesibilitas | E2E skenario 7 (390×844 dan 1440×900: tanpa scroll halaman, semua tombol ≥ 44 px di dalam layar, panel muat); focus trap & Esc; perhitungan kontras (Keputusan 48); batas kilat dikunci unit test |
 | Memori & performa | 60 dtk tanpa kebocoran + uji stres 60 dtk semua jutsu (heap & objek three.js datar); profil per tier di bagian M7 |
-| Siap deploy Vercel | `vercel.json` (Vite, `npm run build`, `dist`, cache immutable, Permissions-Policy), model di-commit, WASM disalin otomatis saat install/build, og:image absolut otomatis; build dari clone bersih diuji (lihat di bawah) |
+| Siap deploy Vercel | `vercel.json` (Vite, `npm run build`, `dist`, cache immutable, Permissions-Policy), model di-commit, WASM disalin otomatis saat install/build, og:image absolut otomatis. **Diuji dari clone bersih**: `git clone` → `npm ci` → `npm run build` dengan `VERCEL_PROJECT_PRODUCTION_URL` → `dist/` 29 MB berisi model, WASM, aset, og:image absolut; smoke test build itu: pipeline asli (delegate GPU + segmentasi) dan mode simulasi berjalan tanpa console error / request gagal |
 | README & aset | README.md (EN) + README.id.md (ID) dengan banner, GIF, foto 11 jutsu, screenshot UI; semua dibuat ulang dengan `npm run assets:readme` |
 
 ### Belum bisa diverifikasi tanpa kamera/perangkat asli
