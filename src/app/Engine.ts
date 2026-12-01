@@ -92,6 +92,10 @@ class Rate {
 
 const SEG_IDLE_MS = 200; // ~5 fps keeps the background plate fresh
 const SEG_ACTIVE_MS = 50; // ~20 fps while clones / Kawarimi / aura need a crisp mask
+// Segmentation runs on the main thread: on slow devices its share of frame time is capped
+// (e.g. 52 ms per mask at 4× CPU throttling → ~6 fps while active instead of stalling rendering).
+const SEG_BUDGET_IDLE = 0.08;
+const SEG_BUDGET_ACTIVE = 0.3;
 const WARMUP_SEC = 5;
 const CONTEXT_RESTORE_TIMEOUT_MS = 4000;
 
@@ -132,6 +136,8 @@ export class Engine {
   private lastNow = 0;
   private startedAt = 0;
   private lastSeg = -Infinity;
+  /** Running average of the segmentation time (ms). */
+  private segCost = 0;
   private readonly segBuf = new Float32Array(256 * 256);
   private readonly maskBuf = new Float32Array(MASK_W * MASK_H);
   private sceneTimer = 0;
@@ -141,7 +147,8 @@ export class Engine {
   private resizeObs: ResizeObserver | null = null;
   /** Set by jutsu that need a crisp, high-rate person mask. */
   maskDemand = false;
-  readonly stats = { fps: new Rate(), infer: new Rate(), frames: 0, inferences: 0 };
+  /** frameMs: main-thread time of one render tick (EMA), the cost that vsync-capped fps hides. */
+  readonly stats = { fps: new Rate(), infer: new Rate(), frames: 0, inferences: 0, frameMs: 0 };
   lastError: string | null = null;
   segmentationAvailable = false;
   private captureRequests: ((c: HTMLCanvasElement) => void)[] = [];
@@ -503,7 +510,9 @@ export class Engine {
 
   private segmentIfDue(t: number): void {
     if (env.noSeg) return;
-    const interval = this.maskDemand ? SEG_ACTIVE_MS : SEG_IDLE_MS;
+    const interval = this.maskDemand
+      ? Math.max(SEG_ACTIVE_MS, this.segCost / SEG_BUDGET_ACTIVE)
+      : Math.max(SEG_IDLE_MS, this.segCost / SEG_BUDGET_IDLE);
     if (t - this.lastSeg < interval) return;
     this.lastSeg = t;
     if (env.sim && this.scene) {
@@ -515,6 +524,7 @@ export class Engine {
     try {
       const size = this.segmenter.segment(this.camera.video, t, this.segBuf);
       if (size) this.mask.update(this.segBuf, size.w, size.h, t);
+      this.segCost += (this.segmenter.lastMs - this.segCost) * 0.25;
     } catch (err) {
       this.lastError = String(err);
       log.handled('segmentation failed', err);
@@ -529,6 +539,7 @@ export class Engine {
     if (document.hidden) return;
     const r = this.renderer;
     if (!r || r.contextLost) return;
+    const t0 = performance.now();
     // rAF fallback: without requestVideoFrameCallback, or when the browser throttles it.
     if (!this.usingVfc || now - this.lastVfcAt > 150) {
       const ct = this.camera.video.currentTime;
@@ -566,6 +577,7 @@ export class Engine {
       this.overlay.draw(hands, env.debug);
     } else this.overlay.clear();
     this.debugPanel?.update(now, () => this.debugSections());
+    this.stats.frameMs += (performance.now() - t0 - this.stats.frameMs) * 0.1;
   };
 
   private updateGestures(now: number): void {
@@ -780,6 +792,7 @@ export class Engine {
         rows: [
           ['render fps', this.stats.fps.value.toFixed(1)],
           ['inference fps', this.stats.infer.value.toFixed(1)],
+          ['frame ms', this.stats.frameMs.toFixed(1)],
           ['hand ms', (src?.lastInferenceMs ?? 0).toFixed(1)],
           ['seg ms', (this.segmenter?.lastMs ?? 0).toFixed(1)],
           ['face ms', this.face ? this.face.lastMs.toFixed(1) : this.faceModel],
@@ -829,6 +842,15 @@ export class Engine {
 
   get historyLength(): number {
     return this.history?.length ?? 0;
+  }
+
+  /** Last inference time per model in ms (debug, profiling). */
+  get modelMs(): { hand: number; seg: number; face: number } {
+    return {
+      hand: this.activeSource()?.lastInferenceMs ?? 0,
+      seg: this.segmenter?.lastMs ?? 0,
+      face: this.face?.lastMs ?? 0,
+    };
   }
 
   get audioLevel(): number {
@@ -895,6 +917,13 @@ function debugApi(engine: Engine): Record<string, unknown> {
     },
     get inferFps() {
       return engine.stats.infer.value;
+    },
+    get frameMs() {
+      return engine.stats.frameMs;
+    },
+    /** Last inference time per model (ms). */
+    get modelMs() {
+      return engine.modelMs;
     },
     get frames() {
       return engine.stats.frames;

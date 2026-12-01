@@ -14,9 +14,9 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | M4 — Jutsu baru I | ✅ selesai |
 | M5 — Jutsu baru II | ✅ selesai |
 | M6 — Fitur pendukung | ✅ selesai |
-| M7 — Polish dan rilis | ⏳ berikutnya |
+| M7 — Polish dan rilis | ✅ selesai |
 
-**Milestone aktif:** M7.
+**Milestone aktif:** — (semua milestone selesai; lihat **Laporan akhir** di bawah).
 
 ## M0 — Fondasi (DoD)
 
@@ -143,6 +143,47 @@ milestone aktif tanpa mengulang yang sudah selesai.
       kini juga mengikuti `prefers-reduced-motion` walau "Kurangi kilatan" dimatikan
 - [x] `npm run check` lolos (126 unit test); `npm run e2e` 67/67 lolos (8,4 menit); screenshot ujian, foto, tutorial, Gulungan, viewport diperiksa
 
+## M7 — Polish dan rilis (DoD)
+
+- [x] **Profiling per tier** (`npm run profile`, mode simulasi 1280×720 @2×, beban terberat: Tajū + kombo + Chakra +
+      Rasenshuriken + Katon + Ōdama; mesin dev dengan GPU):
+
+      | Tier | CPU | fps rata-rata | fps p10 | ms/frame (main thread) rata-rata / maks |
+      |---|---|---|---|---|
+      | Rendah | 1× | 59,7 | 60,0 | 0,80 / 8,8 (kompilasi shader pertama) |
+      | Sedang | 1× | 60,0 | 60,0 | 0,78 / 1,4 |
+      | Tinggi | 1× | 60,0 | 60,0 | 0,85 / 1,5 |
+      | Rendah | 4× | 59,6 | 58,1 | 2,8 / 4,1 |
+      | Sedang | 4× | 59,6 | 58,0 | 3,9 / 5,8 |
+      | Tinggi | 4× | 59,5 | 58,1 | 4,4 / 7,4 |
+      | Otomatis | 6× | 58,7 | 54,0 | 6,6 / 10,2 — tetap Sedang (tidak perlu turun) |
+
+      Pipeline MediaPipe asli (kamera palsu): tangan 5,3 ms (GPU), segmentasi 8,6 ms (CPU) pada 1×; pada 4× segmentasi
+      52 ms/mask → render turun ke 47,5 fps. **Diperbaiki** dengan anggaran main-thread untuk segmentasi (8 % idle, 30 % saat
+      klon/Kawarimi/aura): render kembali 55,9 fps pada 4× (Keputusan 47).
+- [x] **Audit aksesibilitas**: keyboard + focus trap + cincin fokus (sudah dites E2E sejak M0), target ≥ 44 px (kini dites
+      E2E untuk semua tombol top bar & action bar di HP dan desktop), kontras: teks utama ≥ 13:1, teks redup 6,5:1 di latar,
+      ≥ 5,7:1 di panel (kasus terburuk video putih di belakang scrim); overlay langsung di atas video diperkuat agar ≥ 4,9:1
+      bahkan di depan dinding putih (Keputusan 48); prompt "Buka mulutmu" ≥ 3:1 (teks besar)
+- [x] **Audit fotosensitif**: kilat layar penuh ≤ 3/dtk (≤ 1/dtk + fade lembut dengan "Kurangi kilatan") kini dikunci unit test;
+      kedipan cahaya Chidori/Eisō menjadi denyut lambat saat "Kurangi kilatan" (Keputusan 49); getar layar ¼ dengan
+      `prefers-reduced-motion`
+- [x] **Konsistensi visual**: semua panel (bantuan, pengaturan, gulungan, ujian), layar awal, HUD, kartu ujian, tutorial
+      diperiksa lewat screenshot desktop & HP; perbaikan: inti Rasengan tidak lagi jadi gumpalan putih (Keputusan 45), salinan
+      kombo klon tidak menumpuk (Keputusan 46), judul jutsu pindah ke bawah kartu ujian (Keputusan 50)
+- [x] **Review teks kedua bahasa**: `id.ts` dan `en.ts` dibaca ulang seluruhnya; satu kalimat dibuat lebih natural
+      ("Keluarkan jutsu yang sama 3 kali untuk menguasainya")
+- [x] **E2E skenario 8 (stres)**: semua jutsu bergantian selama 60 dtk di tier Tinggi → 15 jutsu, 60 fps, heap 16,3 → 16,3 MB,
+      geometri/tekstur/program three.js identik sebelum dan sesudah
+- [x] **README.md** (English) + **README.id.md** (Bahasa Indonesia): banner, GIF demo, foto semua 11 jutsu, screenshot UI
+      (desktop & HP), fitur, cara menjalankan (laptop & HP), mode simulasi/debug, skrip, deploy Vercel (+ tombol Deploy),
+      diagram arsitektur (Mermaid), kualitas & pengujian, struktur, kredit, disclaimer; `LICENSE` (MIT untuk kode)
+- [x] Aset README dibuat ulang otomatis dari aplikasi asli (`npm run assets:readme`); **og-image kini memakai font Noto Serif
+      JP asli** (masalah terbuka M0 selesai); `og:image`/`og:url` absolut otomatis saat build di Vercel (Keputusan 52)
+- [x] `docs/QA.md` final: + performa HP, keyboard/pembaca layar, kurangi kilatan, kontras, cek setelah deploy, cara
+      melaporkan gestur yang salah deteksi
+- [x] `npm run check` lolos (134 unit test, tanpa warning); `npm run e2e` 68/68 lolos (10,4 menit, termasuk uji stres); screenshot jutsu, panel, ujian, viewport diperiksa
+
 ## Keputusan
 
 1. **TypeScript 6.0.3**, bukan 7.x: `typescript-eslint` 8.74 baru mendukung `typescript <6.1`.
@@ -235,10 +276,91 @@ milestone aktif tanpa mengulang yang sudah selesai.
     tetap mengunduh. Jika share gagal (mis. aktivasi pengguna kedaluwarsa), otomatis jatuh ke unduhan.
 41. **Mode simulasi tanpa panel debug** dengan `?sim=1&debug=0` (screenshot bersih untuk README dan tes pengaturan).
 
+42. **README utama berbahasa Inggris** (audiens GitHub internasional, sama seperti web aslinya) dengan **README.id.md** lengkap
+    dan tautan pindah bahasa di bagian atas keduanya.
+43. **Gambar README dibuat dari mode simulasi** (`scripts/readme-assets.mjs`): orang & tangan sintetis menjalankan pipeline
+    yang sama dengan kamera asli, sehingga bisa dibuat ulang kapan saja tanpa merekam siapa pun. GIF di-encode dengan
+    `gifenc` (MIT, devDependency): palet global + piksel yang tidak berubah dibuat transparan (ukuran 0,8–2,4 MB per GIF).
+    Aril bisa menambahkan GIF dari kamera asli kapan saja.
+44. **Lisensi MIT** untuk kode (`package.json` sudah menyatakan MIT sejak M0) dengan catatan bahwa nama/merek Naruto milik
+    pemegang hak. Bisa diganti Aril jika menginginkan lisensi lain.
+45. **Rasengan diredam** setelah pemeriksaan screenshot README: inti putih lebih kecil, swirl/rim sebagian besar di bawah ambang
+    bloom, wisp & cahaya di video lebih lembut, tepi bilah sedikit lebih terang → bola terbaca sebagai bola, bukan gumpalan putih.
+46. **Kombo klon hanya pada klon yang berdiri terpisah** (≥ 0,9 lebar tubuh dari pengguna dan dari klon lain yang sudah meniru):
+    klon slot ±2 yang terjepit di tepi layar dan barisan belakang menumpuk efek aditif menjadi putih. Batas per tier tetap berlaku.
+47. **Anggaran main-thread untuk segmentasi**: interval = max(interval dasar, rata-rata waktu mask ÷ anggaran) dengan anggaran
+    8 % saat idle dan 30 % saat klon/Kawarimi/aura. Di perangkat cepat tidak ada perubahan (5/20 fps), di perangkat lambat mask
+    melambat alih-alih membuat render patah-patah.
+48. **Overlay di atas video** (chip HUD, toast, kartu ujian, tutorial, action bar) memakai panel 0,8–0,82 dan teks redup
+    `#a3afbd`; token `--panel` 0,72 tetap dipakai di layar awal (latar gelap). Chip tangan yang tidak terlihat 62 % opacity
+    (status tidak aktif).
+49. **"Kurangi kilatan" juga menenangkan cahaya petir**: intensitas cahaya Chidori/Eisō berdenyut lambat, bukan acak per frame.
+50. **Judul jutsu turun ke bawah kartu ujian** selama Ujian Chūnin (keduanya di tengah atas).
+51. **Panel debug**: ditambah `frame ms` (waktu main thread per frame, terlihat walau fps terkunci vsync) dan `face ms`;
+    `window.__NINJUTSU__.frameMs` dan `.modelMs` untuk profiling.
+52. **URL pratinjau tautan absolut** saat build: `SITE_URL` jika diisi, jika tidak `VERCEL_PROJECT_PRODUCTION_URL` (variabel
+    sistem Vercel saat build). Build lokal tetap relatif.
+
 ## Masalah terbuka
 
-- og-image: kanji masih memakai font fallback (font file:// tidak termuat dari `about:blank`). Diperbaiki di M7
-  bersama aset README.
+- Tidak ada yang diketahui dari tes otomatis. Semua yang butuh kamera/perangkat asli ada di `docs/QA.md`.
+- Folder sisa C:/c (screenshot nyasar dari sesi awal, di luar proyek) tidak bisa dihapus otomatis karena pengaman;
+  hapus manual jika masih ada.
+
+## Laporan akhir
+
+### Yang sudah jadi dan sudah diverifikasi
+
+| Area | Cara verifikasi |
+|---|---|
+| 10 jutsu + kombo klon, semua efek prosedural & suara sintetis | E2E skenario 4: tiap jutsu `active` → `idle` di mode simulasi tanpa error; screenshot `test-results/jutsu-XX.png` diperiksa tiap milestone (temuan visual diperbaiki, lihat Keputusan 27–36 dan 45–46) |
+| Mesin gestur (pose, 5 segel, state machine, arbiter, lempar, sisi tangan) | 134 unit test: 3.600 variasi pose, matriks kebingungan segel + sapuan batas Ram↔Tiger, frame rusak, grace, prioritas, dorong/kibas vs gerakan biasa; E2E simulator memicu tiap segel tanpa memicu segel lain |
+| Kamera, MediaPipe asli (tangan GPU, segmentasi, wajah di latar belakang) | E2E dengan kamera palsu Chromium + model asli: progres pemuatan, inferensi berjalan, delegate GPU, model wajah termuat tanpa menahan layar |
+| Kompositing (klon dari frame tertunda, background plate Kawarimi, aura, heat haze, bloom selektif) | E2E + pemeriksaan screenshot; keselarasan kerangka diuji per-piksel (landscape, potret, cermin on/off) |
+| Error kamera/HTTPS/WebGL/model, WebGL context lost, tab tersembunyi | E2E untuk tiap jenis error dan pemulihan context |
+| Gulungan, Ujian Chūnin, tutorial, foto, rekam video, action bar, getaran | E2E skenario 5–6 + tes rekam/tutorial/penguasaan/auto-hide; unit test logika ujian, penguasaan, perekam |
+| Semua opsi pengaturan punya efek nyata | E2E per opsi (suara/volume, kualitas, kamera depan/belakang lewat constraint `getUserMedia`, cermin, kerangka, HUD, judul, kurangi kilatan, getaran, sensitivitas, tukar tangan, durasi Kawarimi & klon diukur, reset, bahasa) |
+| Responsif & aksesibilitas | E2E skenario 7 (390×844 dan 1440×900: tanpa scroll halaman, semua tombol ≥ 44 px di dalam layar, panel muat); focus trap & Esc; perhitungan kontras (Keputusan 48); batas kilat dikunci unit test |
+| Memori & performa | 60 dtk tanpa kebocoran + uji stres 60 dtk semua jutsu (heap & objek three.js datar); profil per tier di bagian M7 |
+| Siap deploy Vercel | `vercel.json` (Vite, `npm run build`, `dist`, cache immutable, Permissions-Policy), model di-commit, WASM disalin otomatis saat install/build, og:image absolut otomatis; build dari clone bersih diuji (lihat di bawah) |
+| README & aset | README.md (EN) + README.id.md (ID) dengan banner, GIF, foto 11 jutsu, screenshot UI; semua dibuat ulang dengan `npm run assets:readme` |
+
+### Belum bisa diverifikasi tanpa kamera/perangkat asli
+
+Semuanya ada sebagai checklist di `docs/QA.md`:
+akurasi deteksi tangan sungguhan (pencahayaan, jarak, latar), konvensi kiri/kanan MediaPipe di kamera asli (ada kalibrasi
+otomatis + opsi "Tukar tangan"), `jawOpen` dari wajah asli, kualitas mask segmentasi orang sungguhan (tepi klon, plate
+Kawarimi, aura), performa di HP nyata (Android/iPhone), iOS Safari (khususnya rekam video), share sheet & getaran di HP,
+suara di speaker nyata, rotasi layar saat merekam, dan pratinjau tautan setelah deploy.
+
+### Keputusan penting
+
+Lihat daftar **Keputusan** 1–52 di atas. Yang paling berpengaruh: TypeScript 6 (kompatibilitas typescript-eslint),
+kalibrasi sisi tangan sebagai jaring pengaman (12), syarat tambahan agar Ram/Tiger/Silang saling eksklusif (20–21),
+video tetap dikomposit agar `requestVideoFrameCallback` tidak di-throttle (13), bloom HDR selektif (15), segmentasi di CPU
+dengan anggaran main-thread (16, 47), Katon dihitung saat api keluar (38), README utama berbahasa Inggris + versi
+Indonesia (42), lisensi MIT untuk kode (44).
+
+### Fitur yang dipangkas atau disederhanakan
+
+Tidak ada fitur spesifikasi yang dipangkas; empat jutsu asli lengkap. Penyederhanaan yang disengaja:
+- Kombo klon hanya pada klon yang berdiri terpisah dari pengguna/klon lain (Keputusan 46), agar efek tidak menumpuk.
+- Di perangkat lambat, mask segmentasi diperbarui lebih jarang (Keputusan 47) demi render yang mulus.
+- Gambar/GIF README berasal dari mode simulasi (manekin sintetis), bukan rekaman orang sungguhan (Keputusan 43).
+
+### Cara menjalankan
+
+- Laptop: `npm install` lalu `npm run dev` → buka `http://localhost:5173`.
+- HP (Wi‑Fi yang sama): `npm run dev -- --host` → buka alamat `https://192.168.x.x:5173` yang muncul → terima peringatan
+  sertifikat (Lanjutan → Lanjutkan).
+
+### Deploy ke Vercel
+
+1. Buat repo GitHub (mis. `SyamayDev/ninjutsu`) dan push (`git remote add origin …` lalu `git push -u origin main`).
+2. vercel.com → **Add New → Project** → import repo → pengaturan terbaca dari `vercel.json` (Framework Vite, Build
+   `npm run build`, Output `dist`) → **Deploy**.
+3. Tombol "Deploy with Vercel" di README menunjuk ke `github.com/SyamayDev/ninjutsu`; ubah URL-nya jika nama repo berbeda.
+4. Setelah deploy, jalankan bagian 9 di `docs/QA.md`.
 
 ## Belum bisa diverifikasi tanpa kamera asli
 

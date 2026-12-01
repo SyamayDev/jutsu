@@ -256,7 +256,7 @@ export class Rasenshuriken implements JutsuEffect {
     );
     this.gather.update(ctx.dt);
     this.gold.update(ctx.dt);
-    ctx.lights.push({ x: this.pos.x, y: this.pos.y, radius: r * 5.5, intensity: 0.42 * vis, color: BLUE });
+    ctx.lights.push({ x: this.pos.x, y: this.pos.y, radius: r * 4.8, intensity: 0.32 * vis, color: BLUE });
     ctx.audio.loop('rasengan', vis * (0.6 + 0.4 * smoothstep(FORM_CORE, FORM_DONE, formT)));
   }
 

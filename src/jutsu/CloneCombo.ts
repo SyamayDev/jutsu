@@ -7,6 +7,15 @@ import type { Clone, CloneLayer } from './KageBunshin';
 import { OdamaRig } from './Odama';
 import { RasenshurikenRig } from './Rasenshuriken';
 
+function near(xs: readonly number[], x: number, gap: number): boolean {
+  for (const v of xs) if (Math.abs(x - v) < gap) return true;
+  return false;
+}
+
+function byRowThenLateral(a: Clone, b: Clone): number {
+  return a.slot.row - b.slot.row || Math.abs(a.slot.lateral) - Math.abs(b.slot.lateral);
+}
+
 interface Rigs {
   rasen: RasenshurikenRig;
   chidori: ChidoriRig;
@@ -18,13 +27,20 @@ interface Rigs {
  * The clone combo: while Tajū clones linger, each clone repeats the user's
  * hand jutsu (Rasenshuriken, Chidori, Eisō, Ōdama) with its own delay, using
  * the recorded hand history moved/scaled exactly like that clone. The number
- * of clones that copy effects is capped per quality tier (1 / 2 / all).
+ * of clones that copy effects is capped per quality tier (1 / 2 / all), and
+ * only clones standing clear of the user and of each other copy at all: clones
+ * clamped at the screen edge or in the back row would stack their additive
+ * effects into a white blob.
  */
 export class CloneCombo implements JutsuEffect {
   private readonly rigs: Rigs[] = [];
   private readonly world = { x: 0, y: 0 };
   private readonly a = { x: 0, y: 0 };
   private readonly b = { x: 0, y: 0 };
+  /** Clones sorted front row first, inner slots first (reused, no per-frame allocation). */
+  private readonly order: Clone[] = [];
+  /** Centres (x) of the user and of the clones already copying this frame. */
+  private readonly taken: number[] = [];
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -60,9 +76,20 @@ export class CloneCombo implements JutsuEffect {
     let used = 0;
     if (active) {
       const cap = Math.min(list.length, ctx.tier.comboClones);
-      for (let i = 0; i < list.length && used < cap; i++) {
-        const c = list[i]!;
+      const order = this.order;
+      order.length = 0;
+      for (const c of list) order.push(c);
+      order.sort(byRowThenLateral);
+      const taken = this.taken;
+      taken.length = 0;
+      taken.push(anchor.x);
+      for (let i = 0; i < order.length && used < cap; i++) {
+        const c = order[i]!;
         if (c.leaving >= 0 || c.alpha < 0.3) continue;
+        // Too close to the user or to a clone that already copies: its effects would overlap.
+        const minGap = 0.9 * (c.halfW / c.scale);
+        if (near(taken, c.center.x, minGap)) continue;
+        taken.push(c.center.x);
         const snap = ctx.handsAt(c.delay);
         const rig = this.rig(used++);
         this.drawClone(ctx, rig, c, anchor, snap?.left ?? null, snap?.right ?? null);

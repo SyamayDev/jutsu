@@ -38,10 +38,12 @@ void main() {
   float n2 = fbm(q2 * (5.5 + uWild * 2.0) - vec2(0.0, uTime * 0.9));
   float swirl = smoothstep(0.42, 0.95, n1 * 0.62 + n2 * 0.58) * sphere;
   float streak = pow(max(0.0, sin(atan(q1.y, q1.x) * 3.0 + d * 9.0 - uTime * 20.0)), 6.0) * sphere * 0.5;
-  float core = exp(-d * d * 10.0);
-  vec3 col = uColor * (swirl * 1.15 + fres * 1.6 + streak * 1.0) + vec3(1.0) * core * 1.5 * uForm;
+  // A small white-hot centre; the swirl and rim stay mostly below the bloom threshold so the
+  // sphere keeps its shape instead of blooming into a white blob.
+  float core = exp(-d * d * 18.0);
+  vec3 col = uColor * (swirl * 0.85 + fres * 1.25 + streak * 0.8) + vec3(1.0) * core * 1.2 * uForm;
   float glow = exp(-max(d - 0.95, 0.0) * 4.5) * (1.0 - sphere);
-  col += uColor * glow * 0.45;
+  col += uColor * glow * 0.3;
   float a = clamp(uIntensity, 0.0, 1.0);
   gl_FragColor = vec4(col * a * uBright, 1.0);
 }
@@ -106,7 +108,7 @@ void main() {
   float wind = fbm(vec2(th * 2.0 + uTime * 6.0, r * 6.0)) * smoothstep(r1, r0, r) * 0.08 * uGrow;
   vec3 white = vec3(0.9, 0.97, 1.05);
   vec3 blue = vec3(0.45, 0.85, 1.7);
-  vec3 col = white * acc * 0.3 + blue * edgeAcc * 1.15 + vec3(1.2, 1.4, 1.7) * ring + blue * wind;
+  vec3 col = white * acc * 0.36 + blue * edgeAcc * 1.3 + vec3(1.2, 1.4, 1.7) * ring + blue * wind;
   float fadeOut = 1.0 - smoothstep(0.97, 1.0, r);
   gl_FragColor = vec4(col * uIntensity * fadeOut, 1.0);
 }

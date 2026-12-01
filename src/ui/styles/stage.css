@@ -158,8 +158,9 @@
   color: var(--lightning);
 }
 
+/* Inactive (hand not visible): de-emphasised but still legible. */
 .hud-chip.is-off {
-  opacity: 0.45;
+  opacity: 0.62;
 }
 
 .hud-chip.is-off .hud-chip-pose {
@@ -369,4 +370,39 @@
 .hud.hud-off .hud-chips,
 .hud.hud-off .hud-ring {
   display: none;
+}
+
+/* ───────── Contrast over live video ─────────
+   Overlays drawn straight on the camera image (no dimming scrim, unlike the sheets) use a
+   denser panel and a lighter secondary text, so text stays WCAG AA even over a white wall:
+   #a3afbd on the worst-case blend of rgba(14,18,26,0.82) over white ≈ 4.9:1. */
+.actionbar,
+.toast,
+.exam-card,
+.tutorial,
+.hud-chip,
+.hud-prompt-hint {
+  --text-dim: #a3afbd;
+}
+
+.actionbar.glass,
+.toast.glass,
+.exam-card.glass,
+.tutorial.glass {
+  background: rgba(14, 18, 26, 0.82);
+}
+
+.hud-chip {
+  background: rgba(8, 11, 16, 0.8);
+}
+
+/* Large bold prompt: ≥ 3:1 against the darker fire gradient. */
+.hud-prompt-text {
+  background: linear-gradient(180deg, rgba(220, 92, 18, 0.94), rgba(170, 48, 8, 0.94));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* During the Chūnin Exam the card owns the top of the screen: titles move below it. */
+:root:has([data-exam-card]:not([hidden])) .title-overlay {
+  top: calc(max(18%, 290px) + var(--safe-t));
 }

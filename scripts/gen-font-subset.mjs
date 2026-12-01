@@ -45,7 +45,7 @@ export function parseRanges(range) {
   });
 }
 
-function parseFaces(css) {
+export function parseFaces(css) {
   const faces = [];
   const re = /@font-face\s*{([^}]*)}/g;
   let m;

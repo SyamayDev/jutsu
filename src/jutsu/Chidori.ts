@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Billboards, ParticleSystem } from '../fx/Billboards';
 import { Lightning } from '../fx/Lightning';
 import type { TrackedHand } from '../gestures/types';
-import { anchorOf, presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
+import { anchorOf, flicker, presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
 
 const LIGHT = new THREE.Color(0.55, 0.62, 1.0);
 const GOLD = new THREE.Color(1.6, 1.1, 0.3);
@@ -143,7 +143,7 @@ export class Chidori implements JutsuEffect {
       x: this.pos.x,
       y: this.pos.y,
       radius: s * 3.8,
-      intensity: vis * (0.25 + Math.random() * 0.35),
+      intensity: vis * flicker(ctx, 0.25, 0.35),
       color: LIGHT,
     });
     ctx.audio.loop('chidori', vis);

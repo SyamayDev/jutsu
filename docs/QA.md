@@ -126,3 +126,35 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
       Pengaturan → tidak bergetar lagi.
 - [ ] Tambahkan ke layar utama (Chrome Android: menu ⋮ → *Add to Home screen*; Safari: Share → *Add to Home Screen*):
       ikon 忍 tampil, aplikasi terbuka layar penuh dengan latar gelap.
+
+## 8. Performa, aksesibilitas, dan rilis (M7)
+
+- [ ] **Performa di HP** — buka `?debug=1`, kualitas Otomatis, lakukan Tajū + kombo + Chakra Mode: catat `render fps`,
+      `frame ms`, `hand ms`, `seg ms`, dan tier yang dipilih otomatis. Tier boleh turun sekali (mis. Sedang → Rendah) tetapi
+      tidak boleh bolak-balik.
+- [ ] Bandingkan dengan hasil profil desktop di `PROGRESS.md` (bagian M7) atau jalankan `npm run profile` di laptopmu.
+- [ ] **Keyboard saja** (desktop): Tab melewati semua tombol dengan cincin fokus biru yang terlihat; Enter/Spasi membuka
+      panel; Esc menutup; fokus kembali ke tombol pembuka; fokus tidak keluar dari panel yang terbuka.
+- [ ] **Pembaca layar** (opsional: NVDA di Windows / VoiceOver di iPhone): tombol ikon terbaca dengan nama ("Bantuan",
+      "Suara", "Pengaturan"), toast diumumkan, judul panel terbaca.
+- [ ] **Kurangi kilatan** aktif: lempar Rasenshuriken dan Chakra Mode hanya memberi fade lembut, cahaya Chidori berdenyut
+      pelan (tidak berkedip cepat), getaran layar kecil. Dengan pengaturan sistem "kurangi gerakan" aktif, opsi ini sudah
+      menyala sejak awal.
+- [ ] Di depan dinding putih / jendela terang: teks chip HUD, kartu ujian, tutorial, dan toast tetap mudah dibaca.
+
+## 9. Setelah deploy ke Vercel
+
+- [ ] Buka URL `https://<proyek>.vercel.app` di laptop dan HP: kamera berjalan (HTTPS otomatis).
+- [ ] DevTools → Network: `/models/*.task`, `/mediapipe/wasm/*` dan `/assets/*` punya header
+      `Cache-Control: public, max-age=31536000, immutable`; reload kedua kali memuat model dari cache (cepat).
+- [ ] Tidak ada request ke domain lain selain domain situs (semua aset di-host sendiri).
+- [ ] Bagikan tautan di chat (WhatsApp/Telegram/Discord): pratinjau menampilkan gambar `og-image.png` dengan judul 忍術.
+- [ ] Tambahkan ke layar utama HP: ikon dan nama "Ninjutsu" benar.
+
+## Melaporkan gestur yang salah deteksi
+
+1. Buka `?debug=1` (atau ketuk logo 忍 lima kali).
+2. Lakukan gestur yang bermasalah, lalu tekan **rec 5s** di panel debug dan ulangi gesturnya selama 5 detik.
+3. File `ninjutsu-landmarks-*.json` terunduh. Simpan di `tests/fixtures/real/` (lihat README di folder itu) dengan nama
+   yang menjelaskan isinya, misalnya `ram-terbaca-tiger.json`, beserta catatan pose yang seharusnya.
+4. `npm test` otomatis memutar semua fixture di folder itu, sehingga perbaikan bisa dibuktikan dengan tes.

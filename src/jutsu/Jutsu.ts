@@ -47,6 +47,16 @@ export interface JutsuEffect {
   dispose(): void;
 }
 
+/**
+ * Flickering light level for lightning: random per frame normally, a slow gentle pulse
+ * with "Reduce flashes" (no rapid luminance changes around the hand).
+ */
+export function flicker(ctx: FxContext, base: number, amount: number): number {
+  return ctx.flash.reduce
+    ? base + amount * (0.5 + 0.15 * Math.sin(ctx.time * 5))
+    : base + Math.random() * amount;
+}
+
 /** Max extrapolation of hand positions toward the render time (spec 9.4). */
 export const EXTRAPOLATE_MS = 50;
 

@@ -133,7 +133,7 @@ export class RasenganBall {
         b.offset[w * 3 + 1] = d[o + 4]! * c + d[o + 7]! * s;
         b.offset[w * 3 + 2] = d[o + 5]! * c + d[o + 8]! * s;
         b.size[w] = r * (0.12 - k * 0.022) * (1 - wild * 0.25);
-        const a = intensity * (1 - k / TRAIL) * 0.45;
+        const a = intensity * (1 - k / TRAIL) * 0.32;
         b.color[w * 4] = 0.55;
         b.color[w * 4 + 1] = 1.0;
         b.color[w * 4 + 2] = 1.6;

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 // HTTPS (self-signed) is only needed when the dev server is opened from another
@@ -41,8 +41,35 @@ export function assetManifest(): Record<string, AssetEntry> {
   return out;
 }
 
+/**
+ * Social previews (og:image) need absolute URLs, but the domain is only known at
+ * deploy time: `SITE_URL` wins, otherwise Vercel's production domain (a system
+ * environment variable available during the build). Local builds stay relative.
+ */
+export function siteUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw =
+    env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
+  return /^https?:\/\/[^\s"'<>]+$/.test(raw) ? raw.replace(/\/+$/, '') : null;
+}
+
+function absoluteSocialUrls(): Plugin {
+  return {
+    name: 'ninjutsu-social-urls',
+    transformIndexHtml(html) {
+      const base = siteUrl();
+      if (!base) return html;
+      return html
+        .replace('content="/og-image.png"', `content="${base}/og-image.png"`)
+        .replace(
+          '<meta property="og:type"',
+          `<meta property="og:url" content="${base}/" />\n    <meta property="og:type"`,
+        );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: useHttps ? [basicSsl()] : [],
+  plugins: [absoluteSocialUrls(), ...(useHttps ? [basicSsl()] : [])],
   define: {
     __ASSETS__: JSON.stringify(assetManifest()),
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '1.0.0'),

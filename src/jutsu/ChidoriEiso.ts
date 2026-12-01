@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Billboards } from '../fx/Billboards';
 import { Lightning } from '../fx/Lightning';
 import type { TrackedHand } from '../gestures/types';
-import { presence, smoothstep, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
+import { flicker, presence, smoothstep, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
 
 const GROW_S = 0.25;
 const LIGHT = new THREE.Color(0.6, 0.62, 1.0);
@@ -152,7 +152,7 @@ export class ChidoriEiso implements JutsuEffect {
       x: tip.x + dx * len * 0.5,
       y: tip.y + dy * len * 0.5,
       radius: Math.max(s * 2.5, len * 0.6),
-      intensity: vis * (0.3 + Math.random() * 0.2),
+      intensity: vis * flicker(ctx, 0.3, 0.2),
       color: LIGHT,
     });
     ctx.audio.loop('eiso', vis);
