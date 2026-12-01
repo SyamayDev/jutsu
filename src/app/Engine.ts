@@ -34,8 +34,15 @@ import { Emitter } from './events';
 import type { LoadStage } from '../ui/startScreen';
 import type { Toaster } from '../ui/toast';
 import { AppError, type ErrorKind } from '../ui/errors';
+import { FaceTracker } from '../vision/FaceTracker';
 import { HandTracker } from '../vision/HandTracker';
-import { loadVisionAssets, type VisionAssets } from '../vision/modelLoader';
+import {
+  ASSET,
+  assetUrl,
+  fetchWithProgress,
+  loadVisionAssets,
+  type VisionAssets,
+} from '../vision/modelLoader';
 import { Segmenter } from '../vision/Segmenter';
 import { env } from './env';
 import { log } from './logger';
@@ -104,6 +111,8 @@ export class Engine {
   private source: HandSource | null = null;
   private synthetic: SyntheticSource | null = null;
   private segmenter: Segmenter | null = null;
+  private face: FaceTracker | null = null;
+  private lastFace = -Infinity;
   private assets: VisionAssets | null = null;
   private scene: SynthScene | null = null;
   readonly player = new ScenarioPlayer();
@@ -243,6 +252,31 @@ export class Engine {
     this.camera.onEnded(() => this.opts.onFatal('notFound', new Error('The camera stopped')));
     this.armVideo();
     this.raf = requestAnimationFrame(this.onFrame);
+    if (!env.sim) void this.loadFace();
+  }
+
+  /** Face model for Katon, loaded after start so it never delays the first frame. */
+  private async loadFace(): Promise<void> {
+    const assets = this.assets;
+    if (!assets || env.noFace) {
+      this.faceModel = 'failed';
+      return;
+    }
+    try {
+      const model = await fetchWithProgress(assetUrl(ASSET.face), () => undefined);
+      if (this.destroyed) return;
+      const face = await FaceTracker.create(assets.fileset, model);
+      if (this.destroyed) {
+        face.close();
+        return;
+      }
+      this.face = face;
+      this.faceModel = 'ready';
+      log.info('face landmarker ready', face.delegate);
+    } catch (err) {
+      this.faceModel = 'failed';
+      log.handled('face model unavailable, Katon will fire from the hands', err);
+    }
   }
 
   private async startSimCamera(): Promise<void> {
@@ -291,6 +325,10 @@ export class Engine {
       titles: this.titles,
       hud: this.hud,
       settings: () => this.opts.settings.get(),
+      handsAt: (now, delayMs) => this.gestures.handsAt(now, delayMs),
+      onKatonNoFace: () => {
+        if (this.faceModel === 'failed') this.opts.toaster.show('toast.faceUnavailable');
+      },
     });
     this.onVideoResized();
     const stage = this.opts.stage;
@@ -433,6 +471,27 @@ export class Engine {
       }
     }
     this.segmentIfDue(t);
+    this.faceIfNeeded(t);
+  }
+
+  /** Face inference (~15 fps) only while Katon is charged or firing. */
+  private faceIfNeeded(t: number): void {
+    const k = this.frame?.jutsu.katon;
+    if (!this.face || !k || k.phase !== 'active' || t - this.lastFace < 66) return;
+    this.lastFace = t;
+    try {
+      const r = this.face.detect(this.camera.video, t);
+      if (!r) return;
+      this.gestures.setFace({
+        present: r.present,
+        jawOpen: r.jawOpen,
+        mouth: r.mouth ? toScreen(this.map, r.mouth.x, r.mouth.y) : null,
+        t,
+      });
+    } catch (err) {
+      this.lastError = String(err);
+      log.handled('face inference failed', err);
+    }
   }
 
   private segmentIfDue(t: number): void {
@@ -760,6 +819,7 @@ export class Engine {
     this.source?.dispose();
     this.synthetic?.dispose();
     this.segmenter?.close();
+    this.face?.close();
     this.assets?.release();
     this.history?.dispose();
     this.plate?.dispose();
@@ -815,6 +875,9 @@ function debugApi(engine: Engine): Record<string, unknown> {
     },
     get segmentation() {
       return engine.segmentationAvailable;
+    },
+    get faceModel() {
+      return engine.faceModel;
     },
     get hands() {
       return engine.observations.map((o) => ({

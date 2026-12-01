@@ -36,6 +36,8 @@ export interface FxContext {
   buff: number;
   title(id: ScrollId): void;
   vibrate(pattern: number | number[]): void;
+  /** The user's hands as they were `delayMs` ago (clone copies). */
+  handsAt(delayMs: number): { left: TrackedHand | null; right: TrackedHand | null } | null;
 }
 
 export interface JutsuEffect {

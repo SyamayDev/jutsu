@@ -14,10 +14,14 @@ import type { TierConfig } from '../render/quality';
 import type { Renderer } from '../render/Renderer';
 import type { Hud } from '../ui/hud';
 import type { TitleOverlay } from '../ui/titleOverlay';
+import type { TrackedHand } from '../gestures/types';
+import { ChakraMode } from './ChakraMode';
 import { Chidori } from './Chidori';
 import { ChidoriEiso } from './ChidoriEiso';
 import type { FxContext, JutsuEffect } from './Jutsu';
+import { CloneCombo } from './CloneCombo';
 import { CloneLayer } from './KageBunshin';
+import { Katon } from './Katon';
 import { Kawarimi } from './Kawarimi';
 import type { ScrollId } from './meta';
 import { Odama } from './Odama';
@@ -33,6 +37,9 @@ export interface ManagerDeps {
   titles: TitleOverlay;
   hud: Hud;
   settings: () => Readonly<Settings>;
+  handsAt: (now: number, delayMs: number) => { left: TrackedHand | null; right: TrackedHand | null } | null;
+  /** Called when Katon falls back to the hands because no face could be used. */
+  onKatonNoFace: () => void;
 }
 
 /** Sound that marks the moment a jutsu starts. */
@@ -79,6 +86,7 @@ export class JutsuManager {
   private readonly doVibrate = (pattern: number | number[]) => {
     if (this.vibrationOn) this.deps.audio.vibrate(pattern);
   };
+  private readonly handsAt = (delayMs: number) => this.deps.handsAt(this.nowMs, delayMs);
 
   constructor(private readonly deps: ManagerDeps) {
     const r = deps.renderer;
@@ -94,6 +102,9 @@ export class JutsuManager {
       new Chidori(this.scene),
       new ChidoriEiso(this.scene),
       new Odama(this.scene, r.composite),
+      new CloneCombo(this.scene, this.clones),
+      new Katon(this.scene, r.composite, () => deps.onKatonNoFace()),
+      new ChakraMode(this.scene, r.composite, this.clones),
     ];
   }
 
@@ -136,6 +147,7 @@ export class JutsuManager {
     this.vibrationOn = settings.vibration;
     ctx.title = this.requestTitle;
     ctx.vibrate = this.doVibrate;
+    ctx.handsAt = this.handsAt;
     this.ctx = ctx;
 
     for (const e of this.effects) e.update(ctx);

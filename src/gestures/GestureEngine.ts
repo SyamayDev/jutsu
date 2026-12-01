@@ -158,6 +158,8 @@ export class GestureEngine {
   private katonFaceSeen = -Infinity;
   private katonChargedAt = 0;
   private katonFireOrigin: 'mouth' | 'hands' = 'mouth';
+  /** Between the hands when the Tiger seal completed (fallback origin if the hands drop). */
+  private katonHandsPoint: Vec2 | null = null;
   private jawClosedSince = -1;
   private persistUntil = 0;
   private chakraFistsReleased = false;
@@ -437,6 +439,12 @@ export class GestureEngine {
       if (this.sealStart(m, tr, ctx.timing.hold.tiger, t)) {
         this.activate('katon', t, 'charged');
         this.katonChargedAt = t;
+        const L = this.hands.left;
+        const R = this.hands.right;
+        this.katonHandsPoint =
+          L && R
+            ? { x: (L.screen[8]!.x + R.screen[8]!.x) / 2, y: (L.screen[8]!.y + R.screen[8]!.y) / 2 }
+            : null;
         this.katonFaceSeen = t;
         this.jawClosedSince = -1;
       }
@@ -577,6 +585,7 @@ export class GestureEngine {
     if (L && R) {
       return { x: (L.screen[8]!.x + R.screen[8]!.x) / 2, y: (L.screen[8]!.y + R.screen[8]!.y) / 2 };
     }
+    if (this.katonHandsPoint) return this.katonHandsPoint;
     const h = L ?? R;
     return h ? h.palmCenter : this.face.mouth;
   }

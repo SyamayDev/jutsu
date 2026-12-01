@@ -110,7 +110,7 @@ float softMask(vec2 n) {
 }
 // Gold-orange flame band along the outside of the silhouette, rolling upward.
 vec3 auraGlow(vec2 p, vec2 n) {
-  float r = 18.0 / uCover.z;
+  float r = 14.0 / uCover.z;
   float d = 0.0;
   for (int i = 0; i < 10; i++) {
     float a = float(i) * 0.6283;
@@ -118,10 +118,11 @@ vec3 auraGlow(vec2 p, vec2 n) {
     d = max(d, maskAt(n + o * vec2(1.0, uCover.z / uCover.w)));
   }
   float body = maskAt(n);
-  float band = clamp(d - body * 0.92, 0.0, 1.0);
-  float fl = fbm(vec2(p.x * 0.018, p.y * 0.012 + uTime * 1.6));
-  float flame = band * smoothstep(0.25, 0.75, fl + band * 0.35);
-  return mix(vec3(1.0, 0.83, 0.35), vec3(1.0, 0.54, 0.12), fl) * flame * 2.2;
+  // Only outside the silhouette: the band never bleeds into the body.
+  float band = clamp(d - body, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.6, body));
+  float fl = fbm(vec2(p.x * 0.02, p.y * 0.013 + uTime * 1.7));
+  float flame = band * smoothstep(0.35, 0.8, fl + band * 0.25);
+  return mix(vec3(1.0, 0.8, 0.3), vec3(1.0, 0.45, 0.08), fl) * flame * 1.15;
 }
 
 void main() {

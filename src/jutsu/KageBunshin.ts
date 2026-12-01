@@ -93,6 +93,9 @@ export class CloneLayer implements JutsuEffect {
   private dismissedFor = -1;
   private readonly rect: PersonRect = { cx: 0, cy: 0, w: 0, h: 0, found: false };
   private readonly world = { x: 0, y: 0 };
+  private readonly anchorPt = { x: 0, y: 0 };
+  /** Chakra Mode aura on the clones (High tier). */
+  auraLevel = 0;
 
   constructor(
     private readonly history: FrameHistory,
@@ -102,6 +105,13 @@ export class CloneLayer implements JutsuEffect {
   /** Clones currently visible (combo copies use this). */
   get visible(): readonly Clone[] {
     return this.clones;
+  }
+
+  /** Scale pivot shared with the composite (person centre, screen px). */
+  get anchor(): { x: number; y: number } {
+    this.anchorPt.x = this.rect.cx;
+    this.anchorPt.y = this.rect.cy;
+    return this.anchorPt;
   }
 
   update(ctx: FxContext): void {
@@ -265,7 +275,7 @@ export class CloneLayer implements JutsuEffect {
         alpha: c.alpha,
         shade: c.slot.row === 1 ? 0.85 : 1,
         blur: c.slot.row === 1 ? 0.7 : 0,
-        aura: 0,
+        aura: this.auraLevel,
       });
       over = Math.max(over, c.alpha);
     }

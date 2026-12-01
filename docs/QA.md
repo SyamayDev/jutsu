@@ -90,3 +90,17 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
       dijauhkan/didekatkan; menghadap kamera lagi → bola memudar (Rasenshuriken/Chidori boleh muncul setelahnya).
 - [ ] **Tajū** — tahan segel silang > 2,5 dtk: klon bertambah bergelombang (HP: maks 2–4, desktop Tinggi: 8), judul
       多重影分身の術 muncul. Lepas segel: klon tetap ada ±12 dtk (atur di Pengaturan), lalu hilang satu per satu.
+
+## 6. Jutsu baru II (M5)
+
+- [ ] **Katon** — segel Tiger (dua jari kedua tangan dirapatkan ke atas) ±0,5 dtk → bara di mulut + "Buka mulutmu!".
+      Buka mulut lebar → bola api keluar dari mulut dan membesar; tutup mulut → api berhenti. Coba juga tanpa membuka mulut
+      selama 5 dtk → jutsu batal sendiri.
+- [ ] Tutupi wajah (atau menjauh dari kamera) saat charged → setelah ±1,5 dtk api keluar dari antara kedua tangan dan petunjuk
+      "Wajah tidak terlihat" muncul.
+- [ ] (Opsional) Blokir `face_landmarker.task` di DevTools → Network → lakukan Katon → toast "Model wajah tidak tersedia" dan api
+      tetap keluar dari tangan.
+- [ ] **Chakra Mode** — dua kepalan berdekatan ±0,7 dtk: gelombang emas, aura api emas mengikuti tepi tubuh saat bergerak, bara
+      naik. Rasenshuriken/Chidori terlihat lebih besar dengan percikan emas. Dua kepalan lagi → mode berakhir.
+- [ ] **Kombo** — Tajū (tahan silang > 2,5 dtk), lepas, lalu buka telapak kanan: klon ikut memegang Rasenshuriken (tertunda).
+      Coba juga Chidori/Eisō/Ōdama.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-export type Look = 'glow' | 'smoke' | 'spark';
+/** glow/spark: additive soft dots · smoke: textured, normal blend · dark: soft dots, normal blend (dark smoke). */
+export type Look = 'glow' | 'smoke' | 'spark' | 'dark';
 
 const VERT = /* glsl */ `
 attribute vec3 aOffset;
@@ -38,6 +39,16 @@ void main() {
   float d = length(vUv - 0.5) * 2.0;
   float a = exp(-d * d * 4.5) * (1.0 - smoothstep(0.85, 1.0, d));
   gl_FragColor = vec4(vColor.rgb * a * vColor.a, 1.0);
+}
+`;
+
+const FRAG_DARK = /* glsl */ `
+varying vec2 vUv;
+varying vec4 vColor;
+void main() {
+  float d = length(vUv - 0.5) * 2.0;
+  float a = exp(-d * d * 3.0) * (1.0 - smoothstep(0.8, 1.0, d));
+  gl_FragColor = vec4(vColor.rgb, a * vColor.a);
 }
 `;
 
@@ -97,15 +108,15 @@ export class Billboards {
       mk(this.dir, 2, 'aDir'),
     ];
     this.geo.instanceCount = 0;
-    const smoke = look === 'smoke';
+    const normal = look === 'smoke' || look === 'dark';
     this.material = new THREE.ShaderMaterial({
       uniforms: { tMap: { value: map } },
       vertexShader: VERT,
-      fragmentShader: smoke ? FRAG_SMOKE : FRAG_GLOW,
+      fragmentShader: look === 'smoke' ? FRAG_SMOKE : look === 'dark' ? FRAG_DARK : FRAG_GLOW,
       transparent: true,
       depthWrite: false,
       depthTest: false,
-      blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+      blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending,
     });
     this.mesh = new THREE.Mesh(this.geo, this.material);
     this.mesh.frustumCulled = false;

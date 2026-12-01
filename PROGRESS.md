@@ -12,11 +12,11 @@ milestone aktif tanpa mengulang yang sudah selesai.
 | M2 — Mesin gestur | ✅ selesai |
 | M3 — Parity web asli | ✅ selesai |
 | M4 — Jutsu baru I | ✅ selesai |
-| M5 — Jutsu baru II | ⏳ berikutnya |
-| M6 — Fitur pendukung | — |
+| M5 — Jutsu baru II | ✅ selesai |
+| M6 — Fitur pendukung | ⏳ berikutnya |
 | M7 — Polish dan rilis | — |
 
-**Milestone aktif:** M5.
+**Milestone aktif:** M6.
 
 ## M0 — Fondasi (DoD)
 
@@ -93,6 +93,24 @@ milestone aktif tanpa mengulang yang sudah selesai.
       satu per satu dengan asap berjeda; segel silang lagi memperpanjang
 - [x] E2E jutsu 2, 4, 6, 8 lolos (screenshot diperiksa); deteksi lempar lolos unit test (M2)
 - [x] `npm run check` lolos; `npm run e2e` 45/45 lolos
+
+## M5 — Jutsu baru II (DoD)
+
+- [x] **FaceTracker** (FaceLandmarker + blendshape `jawOpen`, mulut = tengah titik 13 & 14) dimuat **di latar belakang setelah
+      start**, GPU → CPU, dijalankan ±15 fps hanya saat Katon charged/fire; E2E memastikan model termuat (`ready`) tanpa
+      menahan layar
+- [x] **Katon**: segel Tiger 0,4 dtk → charged 5 dtk (bara berputar di mulut, pendaran oranye, "Buka mulutmu!") → `jawOpen` > 0,4
+      → bola api fbm (putih → kuning → oranye → merah → asap gelap) membesar ke ±70 % layar + aliran api + asap gelap + heat haze +
+      tint oranye + getar ringan, maks 3 dtk; gemuruh + derak
+- [x] **Fallback Katon**: model wajah gagal / wajah tak terlihat 1,5 dtk → api dari titik antara kedua tangan (disimpan saat segel
+      selesai) + toast penjelasan; **teruji** (unit + E2E `?noface=1`)
+- [x] **Chakra Mode**: gelombang cincin emas + kilat emas (terbatas) + drone naik & dentuman; aura api emas-oranye di tepi
+      siluet (pita mask di-dilate, fbm bergulir ke atas), tint emas di badan, bara naik dari titik tepi siluet; 15 dtk atau
+      berakhir lebih cepat dengan dua kepalan lagi; efek tangan diperbesar 1,35× + partikel emas; aura juga di klon (Tinggi)
+- [x] **Kombo klon**: selama klon Tajū ada, tiap klon (batas 1/2/semua per tier) meniru Rasenshuriken, Chidori, Eisō, Ōdama
+      memakai riwayat `TrackedHand` dengan delay & transformasi klon itu
+- [x] E2E jutsu 9, 10, K lolos; screenshot diperiksa (lihat Keputusan 35)
+- [x] `npm run check` lolos; `npm run e2e` 47/47 lolos
 
 ## Keputusan
 
@@ -172,6 +190,11 @@ milestone aktif tanpa mengulang yang sudah selesai.
     screenshot menunjukkan kulit terang "terbakar" jadi putih.
 34. **Bola energi punya badan semi-opak** (normal blending, sebelum lapisan aditif) agar Rasengan/Ōdama terbaca sama di atas
     latar terang maupun gelap. Ledakan lemparan diredam (kilat 0,5, isian kubah lebih tipis) agar layar tidak putih total.
+
+35. Pemeriksaan screenshot M5: bola api awalnya terlalu putih (boost HDR inti + partikel aditif + cahaya oranye kuat) dan aura
+    Chakra terlalu tebal serta bocor ke dalam tubuh; keduanya diredam dan pita aura dibatasi ke luar siluet.
+36. **Bola api memakai alpha premultiplied** (`ONE, ONE_MINUS_SRC_ALPHA`) agar tepi asap bisa menggelapkan video sementara inti
+    api menambah cahaya HDR.
 
 ## Masalah terbuka
 
