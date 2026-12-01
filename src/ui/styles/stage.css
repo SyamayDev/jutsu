@@ -406,3 +406,29 @@
 :root:has([data-exam-card]:not([hidden])) .title-overlay {
   top: calc(max(18%, 290px) + var(--safe-t));
 }
+
+/* Top bar over the live video: the language pill and the icon buttons get their own dark
+   backing, so "EN"/"ID" and the icons stay readable in front of a bright wall. */
+.topbar.on-stage .lang::before {
+  background: rgba(8, 11, 16, 0.78);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.topbar.on-stage {
+  --text-dim: #a3afbd;
+}
+
+.topbar.on-stage .icon-btn {
+  position: relative;
+  z-index: 0;
+}
+
+.topbar.on-stage .icon-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px;
+  border-radius: 12px;
+  background: rgba(8, 11, 16, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}

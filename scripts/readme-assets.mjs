@@ -324,8 +324,12 @@ const STILLS = [
   ['taju', '6', 3300],
   ['kawarimi', '7', 2000],
   ['odama', '8', 1200],
-  ['katon', '9', 1000, 'fire'],
+  ['katon', '9', 700, 'fire'],
   ['chakra', '0', 2600],
+  ['sharingan', 's', 700],
+  ['sharingan', 'm', 1600, undefined, 'mangekyo'],
+  ['shinraTensei', 'p', 520],
+  ['kamui', 'v', 1300],
   ['combo', 'k', 1300],
 ];
 
@@ -337,16 +341,20 @@ if (want('stills')) {
   });
   await startSim(page);
   await page.addStyleTag({ content: HIDE_CHROME });
-  for (const [id, key, shot, sub] of STILLS) {
-    if (!pick('stills', id)) continue;
+  for (const [id, key, shot, sub, name = id] of STILLS) {
+    if (!pick('stills', name)) continue;
     await waitAllIdle(page);
     const since = await play(page, key);
     await waitPhase(page, id, since, sub);
     await page.waitForTimeout(shot);
-    const file = join(out, `jutsu-${id}.jpg`);
+    const file = join(out, `jutsu-${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 84 });
     console.log(`[assets] ${file.replace(root, '.')} (${kb(statSync(file).size)})`);
     if (id === 'chakra') await play(page, '0'); // end the mode early
+    if (id === 'sharingan')
+      await page.waitForFunction(() => window.__NINJUTSU__.jutsu.sharingan.phase === 'idle', null, {
+        timeout: 30_000,
+      });
   }
   await page.context().close();
 }
@@ -449,7 +457,9 @@ const CLIPS = [
   ['demo-rasenshuriken', '2', [640, 360], 3600, 0],
   ['demo-clones', '6', [480, 270], 4200, 300],
   ['demo-chidori', '4', [480, 270], 2200, 250],
-  ['demo-katon', '9', [480, 270], 3400, 900],
+  ['demo-katon', '9', [480, 270], 3000, 500],
+  ['demo-shinra', 'p', [480, 270], 2200, 250],
+  ['demo-kamui', 'v', [480, 270], 2600, 300],
   ['demo-kawarimi', '7', [480, 270], 3600, 200],
   ['demo-chakra', '0', [480, 270], 3000, 300],
 ];

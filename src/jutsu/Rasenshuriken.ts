@@ -3,10 +3,20 @@ import { ParticleSystem } from '../fx/Billboards';
 import { RasenganBall } from '../fx/Rasengan';
 import { BILLBOARD_VERT, BLADES_FRAG, RING_FRAG } from '../render/shaders/rasengan';
 import type { TrackedHand } from '../gestures/types';
-import { anchorOf, presence, smoothstep, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
+import {
+  anchorOf,
+  followNormal,
+  presence,
+  smoothstep,
+  toWorld,
+  type FxContext,
+  type JutsuEffect,
+} from './Jutsu';
 
 const FORM_CORE = 0.35;
 const FORM_DONE = 0.8;
+/** The ball rests this many radii out of the palm (along the palm normal). */
+export const RASEN_LIFT = 1.0;
 const SPIN_HZ = 12;
 const BLUE = new THREE.Color(0.36, 0.78, 1.0);
 const GOLD = new THREE.Color(1.6, 1.15, 0.35);
@@ -160,6 +170,7 @@ export class Rasenshuriken implements JutsuEffect {
   private readonly gold: ParticleSystem;
   private readonly pos = { x: 0, y: 0 };
   private readonly world = { x: 0, y: 0 };
+  private readonly normal = { x: 0, y: 0 };
   private formed = false;
   private lastHand: TrackedHand | null = null;
   private activeSince = -1;
@@ -194,8 +205,9 @@ export class Rasenshuriken implements JutsuEffect {
       this.gold.update(ctx.dt);
       return;
     }
-    anchorOf(hand, ctx.now, this.pos);
     const r = 0.55 * hand.scale * ctx.buff;
+    followNormal(this.normal, hand, ctx.dt);
+    anchorOf(hand, ctx.now, this.pos, r * RASEN_LIFT, this.normal);
     const formT = j.phase === 'active' ? (ctx.now - j.since) / 1000 : 1;
     toWorld(ctx, this.pos.x, this.pos.y, this.world);
 

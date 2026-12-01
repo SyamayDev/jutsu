@@ -10,7 +10,10 @@ export type JutsuId =
   | 'kawarimi'
   | 'odama'
   | 'katon'
-  | 'chakra';
+  | 'chakra'
+  | 'sharingan'
+  | 'shinraTensei'
+  | 'kamui';
 
 /** Entries shown in the scroll: the 10 jutsu plus the clone combo. */
 export type ScrollId = JutsuId | 'combo';
@@ -26,9 +29,13 @@ export const JUTSU_IDS: readonly JutsuId[] = [
   'odama',
   'katon',
   'chakra',
+  'sharingan',
+  'shinraTensei',
+  'kamui',
 ];
 
-export type Requirement = 'segmentation';
+/** segmentation: body mask (clones, Kawarimi, aura) · face: the face model (eyes). */
+export type Requirement = 'segmentation' | 'face';
 
 export interface JutsuMeta {
   id: ScrollId;
@@ -121,6 +128,30 @@ export const JUTSU_META: readonly JutsuMeta[] = [
     requires: ['segmentation'],
   }),
   meta({
+    id: 'sharingan',
+    num: '11',
+    kanji: '写輪眼',
+    romaji: 'Sharingan',
+    accent: '#ff3b4a',
+    requires: ['face'],
+  }),
+  meta({
+    id: 'shinraTensei',
+    num: '12',
+    kanji: '神羅天征',
+    romaji: 'Shinra Tensei',
+    accent: '#c3a8ff',
+    requires: [],
+  }),
+  meta({
+    id: 'kamui',
+    num: '13',
+    kanji: '神威',
+    romaji: 'Kamui',
+    accent: '#8f74ff',
+    requires: [],
+  }),
+  meta({
     id: 'combo',
     num: 'K',
     kanji: '影分身・連携',
@@ -134,6 +165,20 @@ export function jutsuMeta(id: ScrollId): JutsuMeta {
   const m = JUTSU_META.find((j) => j.id === id);
   if (!m) throw new Error(`Unknown jutsu ${id}`);
   return m;
+}
+
+/** Title of the Sharingan's second stage (not a separate scroll entry). */
+export const MANGEKYO = { kanji: '万華鏡写輪眼', romaji: 'Mangekyō Sharingan' } as const;
+
+/** Anything that can show a title card: every scroll entry plus the Mangekyō stage. */
+export type TitleId = ScrollId | 'mangekyo';
+
+/** Kanji, romaji, accent and name of a title card. */
+export function titleMeta(id: TitleId): Pick<JutsuMeta, 'kanji' | 'romaji' | 'accent' | 'nameKey'> {
+  if (id === 'mangekyo') {
+    return { ...MANGEKYO, accent: jutsuMeta('sharingan').accent, nameKey: 'jutsu.mangekyo.name' as TKey };
+  }
+  return jutsuMeta(id);
 }
 
 /** The two-fingers seal names used in hints (not translated). */

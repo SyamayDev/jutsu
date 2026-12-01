@@ -44,12 +44,36 @@ export function thumbStraight(w: readonly Vec3[], thumbBend: number): boolean {
   return thumbBend < THUMB.maxBend && len(sub(w[4]!, w[5]!)) > THUMB.minReach * palmWidth;
 }
 
+/** Fingers (index..pinky) that must be straight for each pose; the others must be curled. */
+const STRAIGHT: Record<Exclude<HandPose, 'unknown'>, readonly boolean[]> = {
+  open: [true, true, true, true],
+  fist: [false, false, false, false],
+  two: [true, true, false, false],
+  point: [true, false, false, false],
+};
+
+/**
+ * Whether the bends still fit `pose` with the looser "stay" limits: once a pose
+ * is stable, a finger only has to stay under 75° (straight) or over 55° (curled).
+ */
+export function keepsPose(bends: Bends, pose: HandPose): boolean {
+  if (pose === 'unknown') return false;
+  const want = STRAIGHT[pose];
+  for (let i = 0; i < 4; i++) {
+    const b = bends[i + 1]!;
+    if (want[i] ? b > GESTURE.FINGER_STAY_STRAIGHT_MAX : b < GESTURE.FINGER_STAY_CURLED_MIN) return false;
+  }
+  return true;
+}
+
 /**
  * Pose from the four long fingers (the thumb is free in every pose). Any
  * finger in the uncertain band makes the frame `unknown`; the stabilizer then
- * keeps the previous stable pose.
+ * keeps the previous stable pose. `held` is the current stable pose: it wins
+ * while the fingers stay within its looser limits (hysteresis per finger).
  */
-export function classifyPose(bends: Bends): HandPose {
+export function classifyPose(bends: Bends, held: HandPose = 'unknown'): HandPose {
+  if (keepsPose(bends, held)) return held;
   const s = [fingerState(bends[1]), fingerState(bends[2]), fingerState(bends[3]), fingerState(bends[4])];
   const [I, M, R, P] = s;
   if (s.includes('unsure')) return 'unknown';

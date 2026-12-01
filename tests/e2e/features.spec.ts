@@ -25,6 +25,9 @@ const KEY: Record<string, string> = {
   odama: '8',
   katon: '9',
   chakra: '0',
+  sharingan: 's',
+  shinraTensei: 'p',
+  kamui: 'v',
 };
 
 const play = (page: Page, key: string) =>
@@ -78,8 +81,8 @@ test.describe('Scenario 3 — scroll & exam panels', () => {
     const scroll = page.locator('[data-sheet=scroll]');
     await wakeBar(page);
     await page.locator('[data-action=scroll]').click();
-    await expect(scroll.locator('.scroll-item')).toHaveCount(11);
-    await expect(scroll.locator('.scroll-count')).toHaveText('0/10 mastered');
+    await expect(scroll.locator('.scroll-item')).toHaveCount(14);
+    await expect(scroll.locator('.scroll-count')).toHaveText('0/13 mastered');
   });
 });
 
@@ -292,7 +295,7 @@ test.describe('Action bar & mastery', () => {
     await wakeBar(page);
     await page.locator('[data-action=scroll]').click();
     const sheet = page.locator('[data-sheet=scroll]');
-    await expect(sheet.locator('.scroll-count')).toHaveText('1/10 mastered');
+    await expect(sheet.locator('.scroll-count')).toHaveText('1/13 mastered');
     const item = sheet.locator('[data-jutsu=chidori]');
     await expect(item).toHaveClass(/is-mastered/);
     await expect(item.locator('[data-status]')).toHaveAttribute('data-status', 'mastered');

@@ -96,6 +96,11 @@ const SEG_ACTIVE_MS = 50; // ~20 fps while clones / Kawarimi / aura need a crisp
 // (e.g. 52 ms per mask at 4× CPU throttling → ~6 fps while active instead of stalling rendering).
 const SEG_BUDGET_IDLE = 0.08;
 const SEG_BUDGET_ACTIVE = 0.3;
+// Face inference: ~6–7 fps idle (eye closure for the Sharingan), ~20 fps while Katon / Sharingan run.
+const FACE_IDLE_MS = 150;
+const FACE_ACTIVE_MS = 50;
+const FACE_BUDGET_IDLE = 0.06;
+const FACE_BUDGET_ACTIVE = 0.25;
 const WARMUP_SEC = 5;
 const CONTEXT_RESTORE_TIMEOUT_MS = 4000;
 
@@ -138,6 +143,8 @@ export class Engine {
   private lastSeg = -Infinity;
   /** Running average of the segmentation time (ms). */
   private segCost = 0;
+  /** Running average of the face inference time (ms). */
+  private faceCost = 0;
   private readonly segBuf = new Float32Array(256 * 256);
   private readonly maskBuf = new Float32Array(MASK_W * MASK_H);
   private sceneTimer = 0;
@@ -310,7 +317,12 @@ export class Engine {
     const s = this.player.sample(now);
     const mirror = this.settings.mirror;
     // Scenarios are authored for the mirrored view; forDisplay keeps the same physical hands otherwise.
-    this.scene.setState({ hands: forDisplay(s?.hands ?? [], mirror), jawOpen: s?.jaw ?? 0, mirror });
+    this.scene.setState({
+      hands: forDisplay(s?.hands ?? [], mirror),
+      jawOpen: s?.jaw ?? 0,
+      eyesClosed: s?.eyes ?? 0,
+      mirror,
+    });
     if (env.sim) this.scene.draw(now);
   }
 
@@ -485,21 +497,35 @@ export class Engine {
       }
     }
     this.segmentIfDue(t);
-    this.faceIfNeeded(t);
+    this.faceIfDue(t);
   }
 
-  /** Face inference (~15 fps) only while Katon is charged or firing. */
-  private faceIfNeeded(t: number): void {
-    const k = this.frame?.jutsu.katon;
-    if (!this.face || !k || k.phase !== 'active' || t - this.lastFace < 66) return;
+  /**
+   * Face inference: always at a low rate once the model is ready (the Sharingan
+   * starts with closed eyes), faster while Katon or the Sharingan is on. Like the
+   * segmenter, its share of main-thread time is capped on slow devices.
+   */
+  private faceIfDue(t: number): void {
+    if (!this.face) return;
+    const j = this.frame?.jutsu;
+    const busy = !!j && (j.katon.phase === 'active' || j.sharingan.phase === 'active');
+    const interval = busy
+      ? Math.max(FACE_ACTIVE_MS, this.faceCost / FACE_BUDGET_ACTIVE)
+      : Math.max(FACE_IDLE_MS, this.faceCost / FACE_BUDGET_IDLE);
+    if (t - this.lastFace < interval) return;
     this.lastFace = t;
     try {
       const r = this.face.detect(this.camera.video, t);
       if (!r) return;
+      this.faceCost += (this.face.lastMs - this.faceCost) * 0.25;
+      const m = this.map;
       this.gestures.setFace({
         present: r.present,
         jawOpen: r.jawOpen,
-        mouth: r.mouth ? toScreen(this.map, r.mouth.x, r.mouth.y) : null,
+        mouth: r.mouth ? toScreen(m, r.mouth.x, r.mouth.y) : null,
+        eyes: r.eyes ? [toScreen(m, r.eyes[0].x, r.eyes[0].y), toScreen(m, r.eyes[1].x, r.eyes[1].y)] : null,
+        irisR: r.irisR * m.dh,
+        blink: r.blink,
         t,
       });
     } catch (err) {
@@ -583,10 +609,14 @@ export class Engine {
   private updateGestures(now: number): void {
     if (env.sim && this.scene) {
       const face = this.scene.face;
+      const m = this.map;
       this.gestures.setFace({
         present: !env.noFace,
         jawOpen: face.jawOpen,
-        mouth: toScreen(this.map, face.mouth.x, face.mouth.y),
+        mouth: toScreen(m, face.mouth.x, face.mouth.y),
+        eyes: [toScreen(m, face.eyes[0].x, face.eyes[0].y), toScreen(m, face.eyes[1].x, face.eyes[1].y)],
+        irisR: face.irisR * m.dh,
+        blink: face.blink,
         t: now,
       });
     }
@@ -721,7 +751,7 @@ export class Engine {
     }
     if (!this.debugPanel) {
       this.debugPanel = new DebugPanel(this.opts.stage);
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'K'];
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S', 'M', 'P', 'V', 'K'];
       this.debugPanel.setButtons([
         ...keys.map((k) => ({
           label: k,
@@ -736,13 +766,13 @@ export class Engine {
     this.exposeDebug();
   }
 
-  /** Keys 1–0 trigger jutsu 1–10, K the combo (debug / sim). */
+  /** Keys 1–0 trigger jutsu 1–10, S/M Sharingan/Mangekyō, P Shinra Tensei, V Kamui, K the combo. */
   private readonly onDebugKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, select, textarea, [role=dialog]')) return;
     const k = e.key.toLowerCase();
-    if (this.player.has(k) && /^[0-9k]$/.test(k)) {
+    if (this.player.has(k) && /^[0-9kmpsv]$/.test(k)) {
       this.player.play(k, performance.now());
     }
   };
@@ -998,6 +1028,11 @@ function debugApi(engine: Engine): Record<string, unknown> {
           { phase: j.phase, sub: j.sub, activations: j.activations },
         ]),
       );
+    },
+    /** Katon's fire origin ('mouth' | 'hands') and point (screen px). */
+    get katon() {
+      const k = engine.frame?.katon;
+      return k ? { origin: k.origin, point: k.point ? { ...k.point } : null } : null;
     },
     get seals() {
       const f = engine.frame;

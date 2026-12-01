@@ -8,12 +8,18 @@ export interface FaceResult {
   jawOpen: number;
   /** Mouth centre (between landmarks 13 and 14) in normalized raw-video coordinates. */
   mouth: { x: number; y: number } | null;
+  /** Iris centres (landmarks 468 and 473) in normalized raw-video coordinates. */
+  eyes: [{ x: number; y: number }, { x: number; y: number }] | null;
+  /** Iris radius as a fraction of the video height. */
+  irisR: number;
+  /** Eye closure: mean of the eyeBlinkLeft / eyeBlinkRight blendshapes (0 open … 1 closed). */
+  blink: number;
 }
 
 /**
- * FaceLandmarker with blendshapes, used only while Katon is charged or firing
- * (~15 fps). Loaded in the background after the app starts so it never
- * delays the first frame.
+ * FaceLandmarker with blendshapes: the mouth for Katon, the irises and eye
+ * closure for the Sharingan. Loaded in the background after the app starts so
+ * it never delays the first frame; the engine runs it at a low rate.
  */
 export class FaceTracker {
   private lastTs = -Infinity;
@@ -53,12 +59,33 @@ export class FaceTracker {
     const r = this.lm.detectForVideo(video, ts);
     this.lastMs = performance.now() - t0;
     const face = r.faceLandmarks[0];
-    if (!face || face.length < 15) return { present: false, jawOpen: 0, mouth: null };
+    if (!face || face.length < 15)
+      return { present: false, jawOpen: 0, mouth: null, eyes: null, irisR: 0, blink: 0 };
     const shapes = r.faceBlendshapes[0]?.categories ?? [];
-    const jaw = shapes.find((c) => c.categoryName === 'jawOpen')?.score ?? 0;
+    const score = (name: string) => shapes.find((c) => c.categoryName === name)?.score ?? 0;
     const a = face[13]!;
     const b = face[14]!;
-    return { present: true, jawOpen: jaw, mouth: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    let eyes: FaceResult['eyes'] = null;
+    let irisR = 0;
+    if (face.length >= 478) {
+      const aspect =
+        video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 16 / 9;
+      const radius = (c: number, e: number) =>
+        Math.hypot((face[e]!.x - face[c]!.x) * aspect, face[e]!.y - face[c]!.y);
+      eyes = [
+        { x: face[468]!.x, y: face[468]!.y },
+        { x: face[473]!.x, y: face[473]!.y },
+      ];
+      irisR = (radius(468, 469) + radius(473, 474)) / 2;
+    }
+    return {
+      present: true,
+      jawOpen: score('jawOpen'),
+      mouth: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      eyes,
+      irisR,
+      blink: (score('eyeBlinkLeft') + score('eyeBlinkRight')) / 2,
+    };
   }
 
   close(): void {

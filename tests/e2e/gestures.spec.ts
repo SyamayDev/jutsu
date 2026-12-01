@@ -53,7 +53,7 @@ async function waitIdle(page: Page, ids: string[], timeout = 30_000): Promise<vo
   );
 }
 
-const SEAL_JUTSU = ['kageBunshin', 'taju', 'kawarimi', 'katon', 'chakra', 'odama'];
+const SEAL_JUTSU = ['kageBunshin', 'taju', 'kawarimi', 'katon', 'chakra', 'odama', 'shinraTensei'];
 
 test.describe('Simulator triggers every seal and hand pose (M2)', () => {
   test.beforeEach(async ({ page }) => {
@@ -69,9 +69,9 @@ test.describe('Simulator triggers every seal and hand pose (M2)', () => {
   const cases: [key: string, id: string][] = [
     ['5', 'kageBunshin'],
     ['7', 'kawarimi'],
-    ['9', 'katon'],
     ['0', 'chakra'],
     ['8', 'odama'],
+    ['p', 'shinraTensei'],
   ];
 
   for (const [key, id] of cases) {
@@ -95,17 +95,60 @@ test.describe('Simulator triggers every seal and hand pose (M2)', () => {
     expect(tj.t - kb.t).toBeGreaterThan(2000);
   });
 
-  test('keys 1, 3, 4 → one-hand jutsu; key 2 → throw', async ({ page }) => {
+  test('keys 1, 3, 4, V → one-hand jutsu; key 2 → throw', async ({ page }) => {
     for (const [key, id] of [
       ['1', 'rasenshuriken'],
       ['3', 'chidori'],
       ['4', 'eiso'],
+      ['v', 'kamui'],
       ['2', 'throw'],
     ] as const) {
       const since = await play(page, key);
       await waitActive(page, id, since);
-      await waitIdle(page, ['rasenshuriken', 'chidori', 'eiso', 'throw']);
+      await waitIdle(page, ['rasenshuriken', 'chidori', 'eiso', 'kamui', 'throw']);
     }
+  });
+
+  test('key 9 → Katon from two right fingers, the fire comes out of the mouth', async ({ page }) => {
+    const since = await play(page, '9');
+    await waitActive(page, 'katon', since);
+    await page.waitForFunction(
+      (s) =>
+        (
+          window as unknown as { __NINJUTSU__: { transitions(s: number): { id: string; sub: string }[] } }
+        ).__NINJUTSU__
+          .transitions(s)
+          .some((x) => x.id === 'katon' && x.sub === 'fire'),
+      since,
+      { timeout: 10_000 },
+    );
+    const k = await page.evaluate(
+      () => (window as unknown as { __NINJUTSU__: { katon: { origin: string } | null } }).__NINJUTSU__.katon,
+    );
+    expect(k?.origin).toBe('mouth');
+    const tr = await transitions(page, since);
+    expect(tr.filter((x) => SEAL_JUTSU.includes(x.id) && x.id !== 'katon' && x.phase === 'active')).toEqual(
+      [],
+    );
+  });
+
+  test('keys S and M → Sharingan / Mangekyō from closed eyes', async ({ page }) => {
+    const since = await play(page, 's');
+    await waitActive(page, 'sharingan', since);
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __NINJUTSU__: { jutsu: Record<string, { sub: string }> } }).__NINJUTSU__.jutsu
+          .sharingan.sub === 'tomoe',
+    );
+    // Closing the eyes ≥ 2 s while it runs upgrades it to the Mangekyō.
+    await play(page, 'm');
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __NINJUTSU__: { jutsu: Record<string, { sub: string }> } }).__NINJUTSU__.jutsu
+          .sharingan.sub === 'mangekyo',
+      null,
+      { timeout: 10_000 },
+    );
   });
 
   test('key K → clone combo', async ({ page }) => {

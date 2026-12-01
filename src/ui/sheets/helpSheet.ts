@@ -41,6 +41,8 @@ export class HelpSheet extends Sheet {
         h('li', { i18n: 'help.tip.frame' }),
         h('li', { i18n: 'help.tip.slow' }),
         h('li', { i18n: 'help.tip.background' }),
+        h('li', { i18n: 'help.tip.one' }),
+        h('li', { i18n: 'help.tip.face' }),
         h('li', { i18n: 'start.phoneTip' }),
       ),
       h('h3', { class: 'section-title', i18n: 'help.privacyTitle' }),

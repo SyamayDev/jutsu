@@ -6,6 +6,8 @@ import { EXAM_LENGTH, Exam, rankFor, sanitizeBest } from '../../src/modes/challe
 import { MASTERY_THRESHOLD, MasteryStore, sanitizeMastery } from '../../src/modes/mastery';
 import { seededRandom } from '../../src/dev/synthHand';
 
+const CAPS = { segmentation: true, face: true };
+
 describe('mastery', () => {
   beforeEach(() => localStorage.clear());
 
@@ -30,11 +32,11 @@ describe('mastery', () => {
     expect(b.count('combo')).toBe(1);
   });
 
-  it('the combo is a bonus: "all mastered" means the 10 jutsu', () => {
+  it('the combo is a bonus: "all mastered" means every jutsu', () => {
     const m = new MasteryStore();
     for (const id of JUTSU_IDS) for (let i = 0; i < MASTERY_THRESHOLD; i++) m.record(id);
     expect(m.allMastered).toBe(true);
-    expect(m.masteredCount()).toBe(10);
+    expect(m.masteredCount()).toBe(JUTSU_IDS.length);
     expect(m.mastered('combo')).toBe(false);
   });
 
@@ -84,19 +86,19 @@ describe('Chūnin Exam', () => {
   it('picks 5 distinct jutsu and leaves out the ones the device cannot do', () => {
     for (let seed = 1; seed < 40; seed++) {
       const exam = new Exam(seededRandom(seed));
-      const all = exam.pick(true);
+      const all = exam.pick({ segmentation: true, face: true });
       expect(all).toHaveLength(EXAM_LENGTH);
       expect(new Set(all).size).toBe(EXAM_LENGTH);
-      const noSeg = exam.pick(false);
-      expect(noSeg).toHaveLength(EXAM_LENGTH);
-      for (const id of noSeg) expect(jutsuMeta(id).requires).not.toContain('segmentation');
+      const limited = exam.pick({ segmentation: false, face: false });
+      expect(limited).toHaveLength(EXAM_LENGTH);
+      for (const id of limited) expect(jutsuMeta(id).requires).toEqual([]);
     }
   });
 
   it('runs through the targets, ignores wrong jutsu and saves the best time', () => {
     const exam = new Exam();
     const targets = ['chidori', 'eiso', 'odama', 'katon', 'throw'] as const;
-    exam.start(1000, true, [...targets]);
+    exam.start(1000, CAPS, [...targets]);
     expect(exam.target).toBe('chidori');
     expect(exam.performed('odama', 1500)).toBe('miss');
     expect(exam.performed('chidori', 3000)).toBe('hit');
@@ -116,7 +118,7 @@ describe('Chūnin Exam', () => {
 
     // A slower run is not a record; a faster one is.
     const again = new Exam();
-    again.start(0, true, ['chidori']);
+    again.start(0, CAPS, ['chidori']);
     again.performed('chidori', 45_000);
     expect(again.state.phase === 'done' && again.state.newRecord).toBe(false);
     expect(new Exam().best).toBe(30_000);
@@ -124,11 +126,11 @@ describe('Chūnin Exam', () => {
 
   it('cancel and reset', () => {
     const exam = new Exam();
-    exam.start(0, true, ['chidori']);
+    exam.start(0, CAPS, ['chidori']);
     exam.cancel();
     expect(exam.state.phase).toBe('idle');
     expect(exam.performed('chidori', 10)).toBe('miss');
-    exam.start(0, true, ['chidori']);
+    exam.start(0, CAPS, ['chidori']);
     exam.performed('chidori', 20_000);
     exam.resetRecord();
     expect(exam.best).toBeNull();

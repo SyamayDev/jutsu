@@ -4,6 +4,7 @@ import {
   angleBetween,
   classifyPose,
   fingerBends,
+  keepsPose,
   fingerState,
   palmNormal,
   thumbStraight,
@@ -99,4 +100,33 @@ describe('palm normal', () => {
       });
     }
   }
+});
+
+describe('per-finger hysteresis (a stable pose holds with looser limits)', () => {
+  type B = [number, number, number, number, number];
+  const fingers = (i: number, m: number, r: number, p: number): B => [20, i, m, r, p];
+
+  it('a relaxed open hand (fingers ~60°) stays open once open, but cannot start as open', () => {
+    const relaxed = fingers(60, 62, 58, 65);
+    expect(classifyPose(relaxed)).toBe('unknown');
+    expect(classifyPose(relaxed, 'open')).toBe('open');
+    expect(keepsPose(relaxed, 'open')).toBe(true);
+  });
+
+  it('bending past the stay limit lets the next pose take over', () => {
+    expect(classifyPose(fingers(80, 85, 90, 95), 'open')).toBe('unknown');
+    expect(classifyPose(fingers(120, 130, 140, 150), 'open')).toBe('fist');
+  });
+
+  it('two / point / fist keep their curled fingers down to 55°', () => {
+    expect(classifyPose(fingers(30, 35, 60, 58), 'two')).toBe('two');
+    expect(classifyPose(fingers(30, 70, 70, 66), 'point')).toBe('point');
+    expect(classifyPose(fingers(60, 58, 70, 62), 'fist')).toBe('fist');
+    // …but not to a straight finger.
+    expect(classifyPose(fingers(30, 35, 20, 58), 'two')).not.toBe('two');
+  });
+
+  it('never keeps "unknown"', () => {
+    expect(keepsPose(fingers(10, 10, 10, 10), 'unknown')).toBe(false);
+  });
 });

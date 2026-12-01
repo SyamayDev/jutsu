@@ -9,7 +9,7 @@ export const id = {
 
   'start.tagline': 'Rangkai segel tangan, keluarkan jutsu. Langsung dari browser-mu.',
   'start.signsTitle': 'Segel tangan',
-  'start.showAll': 'Lihat semua 10 jutsu',
+  'start.showAll': 'Lihat semua {n} jutsu',
   'start.showLess': 'Tampilkan lebih sedikit',
   'start.begin': 'Aktifkan kamera & mulai',
   'start.privacy': 'Tidak ada yang direkam, diunggah, atau disimpan. Semuanya berjalan di tab browser ini.',
@@ -49,6 +49,8 @@ export const id = {
   'help.tip.background': 'Latar yang polos membuat klon dan Kawarimi terlihat lebih rapi.',
   'help.tip.slow':
     'Bentuk segel dengan tenang lalu tahan sebentar; cincin progres menunjukkan kapan segel terbaca.',
+  'help.tip.one': 'Satu jutsu dalam satu waktu: selesaikan atau turunkan tangan sebelum jutsu berikutnya.',
+  'help.tip.face': 'Katon dan Sharingan butuh wajahmu terlihat jelas di kamera.',
   'help.privacyTitle': 'Privasi',
   'help.creditsTitle': 'Kredit',
   'help.debug': 'Ketuk logo 忍 lima kali untuk membuka panel debug.',
@@ -99,7 +101,7 @@ export const id = {
   'settings.reset.no': 'Batal',
 
   'scroll.title': 'Gulungan Jutsu',
-  'scroll.progress': '{x}/10 dikuasai',
+  'scroll.progress': '{x}/{n} dikuasai',
   'scroll.mastered': 'Dikuasai ✓',
   'scroll.notMastered': 'Belum dikuasai',
   'scroll.uses': 'Dipakai {n}×',
@@ -107,6 +109,7 @@ export const id = {
   'scroll.allMastered': 'Semua jutsu dikuasai! Kamu ninja sejati.',
   'scroll.bonus': 'Bonus',
   'scroll.needsSegmentation': 'Butuh segmentasi tubuh — tidak didukung perangkat ini.',
+  'scroll.needsFace': 'Butuh model wajah — tidak tersedia di perangkat ini.',
 
   'exam.title': 'Ujian Chūnin',
   'exam.intro': 'Keluarkan 5 jutsu acak secepat mungkin. Waktu mulai dihitung saat kartu pertama muncul.',
@@ -143,12 +146,13 @@ export const id = {
   'hud.pose.unknown': '…',
   'hud.pose.none': 'tidak terlihat',
   'hud.openMouth': 'Buka mulutmu!',
-  'hud.noFace': 'Wajah tidak terlihat — api keluar dari tangan',
+  'hud.noFace': 'Wajah tidak terlihat — hadapkan wajahmu ke kamera',
   'hud.seal.cross': 'Segel silang',
   'hud.seal.ram': 'Segel Ram 未',
   'hud.seal.tiger': 'Segel Tiger 寅',
   'hud.seal.fists': 'Dua kepalan',
   'hud.seal.ball': 'Bola chakra',
+  'hud.seal.push': 'Dorongan dewa',
   'hud.seal.taju': 'Tahan untuk seribu bayangan',
   'hud.recording': 'Merekam',
 
@@ -220,19 +224,32 @@ export const id = {
   'jutsu.taju.gesture':
     'Tahan segel silang selama 2,5 detik. Klon terus bertambah dan tetap ada beberapa saat setelah segel dilepas.',
   'jutsu.kawarimi.name': 'Jurus Pengganti Tubuh',
-  'jutsu.kawarimi.short': 'Segel Ram: ujung jari bersentuhan',
+  'jutsu.kawarimi.short': 'Rapatkan dua jari kedua tangan',
   'jutsu.kawarimi.gesture':
-    'Segel Ram: dua jari kedua tangan ke atas, ujung jari bersentuhan seperti menara, pergelangan berjauhan. Kamu tertukar dengan balok kayu dan menghilang sejenak.',
+    'Angkat dua jari di kedua tangan lalu rapatkan ke atas — berdampingan (segel Tiger) atau ujungnya bersentuhan (segel Ram). Kamu tertukar dengan balok kayu dan menghilang sejenak.',
   'jutsu.odama.name': 'Rasengan Bola Raksasa',
   'jutsu.odama.short': 'Kedua telapak saling berhadapan',
   'jutsu.odama.gesture': 'Hadapkan kedua telapak terbuka satu sama lain, seperti sedang memegang bola besar.',
   'jutsu.katon.name': 'Elemen Api: Bola Api Raksasa',
-  'jutsu.katon.short': 'Segel Tiger, lalu buka mulut',
+  'jutsu.katon.short': 'Dua jari kanan, lalu buka mulut',
   'jutsu.katon.gesture':
-    'Segel Tiger: dua jari kedua tangan dirapatkan sejajar menunjuk ke atas. Setelah itu buka mulut lebar-lebar.',
+    'Angkat dua jari tangan kanan (telunjuk dan jari tengah), lalu buka mulut lebar-lebar: bola api keluar dari mulutmu selama mulut terbuka.',
   'jutsu.chakra.name': 'Mode Chakra Kyuubi',
   'jutsu.chakra.short': 'Dua kepalan berdekatan',
   'jutsu.chakra.gesture': 'Kepalkan kedua tangan, dekatkan kepalannya, lalu tahan sebentar.',
+  'jutsu.sharingan.name': 'Mata Roda Penyalin',
+  'jutsu.sharingan.short': 'Pejamkan mata 1 detik, lalu buka',
+  'jutsu.sharingan.gesture':
+    'Pejamkan kedua mata sekitar 1 detik, lalu buka: matamu berubah menjadi Sharingan. Pejamkan 2 detik atau lebih untuk Mangekyō Sharingan.',
+  'jutsu.mangekyo.name': 'Mata Roda Penyalin Kaleidoskop',
+  'jutsu.shinraTensei.name': 'Dorongan Dewa',
+  'jutsu.shinraTensei.short': 'Dorong kedua telapak ke kamera',
+  'jutsu.shinraTensei.gesture':
+    'Buka kedua telapak tangan menghadap kamera, selebar bahu, seperti mendorong layar. Gelombang kejut menghempas sekelilingmu.',
+  'jutsu.kamui.name': 'Kekuatan Dewa',
+  'jutsu.kamui.short': 'Tunjuk dengan tangan kanan',
+  'jutsu.kamui.gesture':
+    'Tunjuk dengan telunjuk kanan, jari lainnya ditekuk: pusaran dimensi muncul di ujung jarimu dan menyedot sekitarnya.',
   'jutsu.combo.name': 'Kombo Klon',
   'jutsu.combo.short': 'Jutsu tangan saat klon bertahan',
   'jutsu.combo.gesture':

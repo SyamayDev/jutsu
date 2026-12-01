@@ -1,6 +1,6 @@
 import type { TKey } from '../i18n';
 import { formatNumber, t } from '../i18n';
-import { JUTSU_META } from '../jutsu/meta';
+import { JUTSU_IDS, JUTSU_META } from '../jutsu/meta';
 import { creditsBlock } from './credits';
 import { Disposer, bindText, h, prefersReducedMotion } from './dom';
 import { gestureArt } from './handArt';
@@ -46,13 +46,15 @@ export class StartScreen {
       'aria-expanded': 'false',
       'aria-controls': 'sign-list-more',
     });
-    const moreLabel = h('span', { i18n: 'start.showAll' });
+    const all = { n: JUTSU_IDS.length };
+    const moreLabel = h('span', { i18n: 'start.showAll', i18nArgs: all });
     moreBtn.append(moreLabel, h('span', { html: icons.chevronDown, style: 'display:inline-grid' }));
     this.d.listen(moreBtn, 'click', () => {
       const open = more.hidden;
       more.hidden = !open;
       moreBtn.setAttribute('aria-expanded', String(open));
-      bindText(moreLabel, open ? 'start.showLess' : 'start.showAll');
+      if (open) bindText(moreLabel, 'start.showLess');
+      else bindText(moreLabel, 'start.showAll', all);
     });
 
     this.beginBtn = h('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'begin' });

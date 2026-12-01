@@ -2,10 +2,10 @@ import type * as THREE from 'three';
 import type { TrackedHand, Vec2 } from '../gestures/types';
 import { ChidoriRig } from './Chidori';
 import { EisoRig } from './ChidoriEiso';
-import { presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
+import { palmHold, presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
 import type { Clone, CloneLayer } from './KageBunshin';
 import { OdamaRig } from './Odama';
-import { RasenshurikenRig } from './Rasenshuriken';
+import { RASEN_LIFT, RasenshurikenRig } from './Rasenshuriken';
 
 function near(xs: readonly number[], x: number, gap: number): boolean {
   for (const v of xs) if (Math.abs(x - v) < gap) return true;
@@ -37,6 +37,7 @@ export class CloneCombo implements JutsuEffect {
   private readonly world = { x: 0, y: 0 };
   private readonly a = { x: 0, y: 0 };
   private readonly b = { x: 0, y: 0 };
+  private readonly p = { x: 0, y: 0 };
   /** Clones sorted front row first, inner slots first (reused, no per-frame allocation). */
   private readonly order: Clone[] = [];
   /** Centres (x) of the user and of the clones already copying this frame. */
@@ -111,7 +112,7 @@ export class CloneCombo implements JutsuEffect {
     // Rasenshuriken on the clone's right hand.
     const vr = presence(j.rasenshuriken, ctx.now, 0.06, 0.32) * fade;
     if (vr > 0.01 && R) {
-      this.onClone(R.palmCenter, c, anchor, this.a);
+      this.onClone(palmHold(R, 0.55 * R.scale * RASEN_LIFT, this.p), c, anchor, this.a);
       toWorld(ctx, this.a.x, this.a.y, this.world);
       const formT = (ctx.now - j.rasenshuriken.since - c.delay) / 1000;
       rig.rasen.update(
@@ -128,7 +129,7 @@ export class CloneCombo implements JutsuEffect {
     // Chidori on the left hand.
     const vc = presence(j.chidori, ctx.now, 0.05, 0.25) * fade;
     if (vc > 0.01 && L) {
-      this.onClone(L.palmCenter, c, anchor, this.a);
+      this.onClone(palmHold(L, 0.3 * L.scale, this.p), c, anchor, this.a);
       toWorld(ctx, this.a.x, this.a.y, this.world);
       rig.chidori.update(ctx, this.world.x, this.world.y, L.scale * c.scale * ctx.buff, vc, 5);
     } else rig.chidori.hide();

@@ -10,7 +10,7 @@ export interface SealHand {
   scale: number;
 }
 
-export const SEAL_ORDER: readonly SealKey[] = ['ram', 'tiger', 'cross', 'fists', 'ball'];
+export const SEAL_ORDER: readonly SealKey[] = ['ram', 'tiger', 'cross', 'fists', 'ball', 'push'];
 
 const mid = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const sub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, y: a.y - b.y });
@@ -102,7 +102,7 @@ export function isRam(l: SealHand, r: SealHand, S: number): boolean {
 }
 
 /**
- * Tiger 寅 (Katon): fingers parallel (< 22°) pointing up, index MCPs close.
+ * Tiger 寅 (Kawarimi too): fingers parallel (< 22°) pointing up, index MCPs close.
  * Wrists must not be far apart (the Ram signature), which keeps the two seals
  * mutually exclusive at the 20°–22° boundary.
  */
@@ -116,10 +116,10 @@ export function isTiger(l: SealHand, r: SealHand, S: number): boolean {
   return dist(l.screen[0]!, r.screen[0]!) <= 1.1 * S;
 }
 
-/** Two fists (Chakra Mode): middle MCPs within 1.4 S. */
+/** Two fists (Chakra Mode): middle MCPs within 2 S (loosened from 1.4 S: simpler to do). */
 export function isFists(l: SealHand, r: SealHand, S: number): boolean {
   if (l.pose !== 'fist' || r.pose !== 'fist') return false;
-  return dist(l.screen[9]!, r.screen[9]!) < 1.4 * S;
+  return dist(l.screen[9]!, r.screen[9]!) < 2 * S;
 }
 
 /** Ball (Ōdama): open palms facing each other, 0.9–3.2 S apart, roughly level. */
@@ -133,11 +133,24 @@ export function isBall(l: SealHand, r: SealHand, S: number): boolean {
   return l.palmNormal.x * towardR > 0.55 && r.palmNormal.x * -towardR > 0.55;
 }
 
+/**
+ * Push (Shinra Tensei): both open palms toward the camera (normal z < −0.6,
+ * |x| < 0.5 — the opposite of Ōdama), 1–7 S apart, roughly level.
+ */
+export function isPush(l: SealHand, r: SealHand, S: number): boolean {
+  if (l.pose !== 'open' || r.pose !== 'open') return false;
+  const d = dist(l.palmCenter, r.palmCenter);
+  if (d < 1 * S || d > 7 * S) return false;
+  if (Math.abs(l.palmCenter.y - r.palmCenter.y) >= 1.5 * S) return false;
+  const facing = (n: Vec3) => n.z < -0.6 && Math.abs(n.x) < 0.5;
+  return facing(l.palmNormal) && facing(r.palmNormal);
+}
+
 export type SealSet = Record<SealKey, boolean>;
 
 /** Evaluates every seal for a pair of hands. */
 export function detectSeals(l: SealHand | null, r: SealHand | null): SealSet {
-  const none: SealSet = { ram: false, tiger: false, cross: false, fists: false, ball: false };
+  const none: SealSet = { ram: false, tiger: false, cross: false, fists: false, ball: false, push: false };
   if (!l || !r) return none;
   const S = (l.scale + r.scale) / 2;
   if (!(S > 0)) return none;
@@ -147,6 +160,7 @@ export function detectSeals(l: SealHand | null, r: SealHand | null): SealSet {
     cross: isCross(l, r, S),
     fists: isFists(l, r, S),
     ball: isBall(l, r, S),
+    push: isPush(l, r, S),
   };
 }
 

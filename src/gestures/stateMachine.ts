@@ -9,6 +9,8 @@ export const UNKNOWN_ENTER_MS = 250;
  */
 export class PoseStabilizer {
   stable: HandPose = 'unknown';
+  /** When the current stable pose was entered. */
+  stableSince = 0;
   private candidate: HandPose = 'unknown';
   private since = 0;
 
@@ -22,12 +24,16 @@ export class PoseStabilizer {
       this.candidate = raw;
       this.since = t;
     }
-    if (t - this.since >= enterMs(raw)) this.stable = raw;
+    if (t - this.since >= enterMs(raw)) {
+      this.stable = raw;
+      this.stableSince = t;
+    }
     return this.stable;
   }
 
   reset(): void {
     this.stable = 'unknown';
+    this.stableSince = 0;
     this.candidate = 'unknown';
     this.since = 0;
   }

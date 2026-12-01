@@ -11,7 +11,7 @@
 <img alt="three.js" src="https://img.shields.io/badge/three.js-WebGL-000000?logo=threedotjs&logoColor=white" />
 <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-hands%20%C2%B7%20body%20%C2%B7%20face-0097a7?logo=google&logoColor=white" />
 <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
-<img alt="Tests" src="https://img.shields.io/badge/tests-134%20unit%20%C2%B7%2068%20E2E-2ea44f" />
+<img alt="Tests" src="https://img.shields.io/badge/tests-159%20unit%20%C2%B7%2074%20E2E-2ea44f" />
 <img alt="Privacy" src="https://img.shields.io/badge/camera-never%20leaves%20your%20device-5cc8ff" />
 <img alt="License" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
@@ -31,7 +31,7 @@
 **忍術 Ninjutsu** turns your webcam into a ninja training ground. Hold up your hands, form the signs, and the jutsu
 appears on top of the live video, tracking your hands in real time. It is an advanced remake of
 [rasenshuriken.vercel.app](https://rasenshuriken.vercel.app/): every original feature is rebuilt, then extended to
-**10 jutsu plus a clone combo**, two languages, a mastery scroll, a timed exam, photo and video capture, and a full
+**13 jutsu plus a clone combo**, two languages, a mastery scroll, a timed exam, photo and video capture, and a full
 settings panel.
 
 - **100 % on-device.** Hand, body and face tracking run in your browser with MediaPipe (WebAssembly + WebGL). No
@@ -104,8 +104,8 @@ go.
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-kawarimi.jpg" alt="A wooden log in place of the user" />
 <b>7 · 変わり身の術</b> <sub>Kawarimi no Jutsu</sub><br />
-<b>Ram sign 未</b>: two fingers up on both hands, fingertips touching like a tower, wrists apart. You swap with a
-wooden log and vanish for 5 s.
+Raise <b>two fingers on both hands and bring them together</b>, pointing up — side by side (Tiger 寅) or fingertips
+touching (Ram 未). You swap with a wooden log and vanish for 5 s.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-odama.jpg" alt="A large Rasengan held between two palms" />
@@ -118,14 +118,41 @@ hands.
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-katon.jpg" alt="A great fireball bursting toward the camera" />
 <b>9 · 火遁・豪火球の術</b> <sub>Katon: Gōkakyū no Jutsu</sub><br />
-<b>Tiger sign 寅</b> (two fingers of both hands pressed together, pointing up), then <b>open your mouth</b>. A great
-fireball bursts out. No face in view? It fires from your hands instead.
+Raise <b>two fingers of your right hand</b>, then <b>open your mouth</b>: a great fireball pours out of your mouth for
+as long as it stays open.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-chakra.jpg" alt="A golden chakra aura along the user's silhouette" />
 <b>10 · 九尾チャクラモード</b> <sub>Kyūbi Chakra Mode</sub><br />
 Make <b>two fists close together</b> and hold for a moment. A golden aura flows along your silhouette and powers up
 your hand jutsu for 15 s.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-sharingan.jpg" alt="Red Sharingan eyes with three tomoe" />
+<b>11 · 写輪眼</b> <sub>Sharingan</sub><br />
+<b>Close both eyes for a second, then open them</b>: your eyes turn into the Sharingan. Keep them closed 2 s or more
+for the <b>Mangekyō Sharingan</b> (万華鏡写輪眼).
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-shinraTensei.jpg" alt="A shockwave ring sweeping across the room" />
+<b>12 · 神羅天征</b> <sub>Shinra Tensei</sub><br />
+<b>Push both open palms toward the camera</b>, shoulder-width apart. A shockwave sweeps across the screen, bending
+everything it passes.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-kamui.jpg" alt="A dimensional vortex twisting the image at a fingertip" />
+<b>13 · 神威</b> <sub>Kamui</sub><br />
+<b>Point with your right index finger.</b> A dimensional vortex opens at your fingertip and swallows its surroundings
+while you keep pointing.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-mangekyo.jpg" alt="Mangekyō Sharingan eyes" />
+<b>11 · 万華鏡写輪眼</b> <sub>Mangekyō Sharingan</sub><br />
+The Sharingan's second stage: eyes closed for 2 s or more before opening (or while the Sharingan is active).
 </td>
 </tr>
 <tr>
@@ -140,8 +167,10 @@ Every clone copies it, a beat later, from its own position.
 </table>
 
 > [!TIP]
-> Light your hands evenly, keep both hands and your upper body in frame (about an arm's length from the camera), and
-> hold each sign calmly for a beat. The seal HUD shows a progress ring while a seal is being read.
+> **One jutsu at a time.** While a jutsu runs, other signs wait until it ends (Chakra Mode, lingering clones and the
+> Sharingan let one hand jutsu join them). Light your hands evenly, keep both hands and your upper body in frame
+> (about an arm's length from the camera), and hold each sign calmly for a beat — a sign that is held keeps its jutsu
+> alive even if tracking wobbles. Katon and the Sharingan need your face in view.
 
 ## More demos
 
@@ -155,6 +184,10 @@ Every clone copies it, a beat later, from its own position.
 <td width="50%"><img src="docs/images/demo-chakra.gif" alt="Nine-Tails chakra mode aura" /></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/images/demo-shinra.gif" alt="Shinra Tensei shockwave" /></td>
+<td width="50%"><img src="docs/images/demo-kamui.gif" alt="Kamui vortex at a fingertip" /></td>
+</tr>
+<tr>
 <td colspan="2" align="center"><img src="docs/images/demo-chidori.gif" width="50%" alt="Chidori Eisō lightning spear" /></td>
 </tr>
 </table>
@@ -163,7 +196,7 @@ Every clone copies it, a beat later, from its own position.
 
 | | |
 |---|---|
-| 📜 **Jutsu Scroll** | All 10 jutsu and the combo with kanji, romaji, name, gesture and an illustration. Cast a jutsu 3 times to master it; track your progress toward 10/10. |
+| 📜 **Jutsu Scroll** | All 13 jutsu and the combo with kanji, romaji, name, gesture and an illustration. Cast a jutsu 3 times to master it; track your progress toward 13/13. |
 | ⏱️ **Chūnin Exam** | Five random jutsu against the clock. Ranked S (< 25 s), A (< 40 s), B (< 60 s) or C, with your best time saved. |
 | 🎓 **First-run tutorial** | Right palm → left palm → cross seal → open the Scroll. Each step advances the moment the jutsu fires. |
 | 📸 **Photo & video** | One-tap PNG with a small 忍術 watermark, or record up to 30 s of video with sound. On phones, the share sheet opens. |
@@ -226,7 +259,7 @@ You do not need a camera (or a person) to see every jutsu:
 
 | URL | What you get |
 |---|---|
-| `/?sim=1` | A synthetic room, body, hands and face (instead of the camera and the MediaPipe models) drive the real gesture engine and renderer. Keys **1–0** cast jutsu 1–10, **K** the combo. |
+| `/?sim=1` | A synthetic room, body, hands and face (instead of the camera and the MediaPipe models) drive the real gesture engine and renderer. Keys **1–0** cast jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **K** the combo. |
 | `/?sim=1&debug=0` | The same, without the debug panel (clean screenshots). |
 | `/?debug=1` (or tap the 忍 logo 5 times) | Skeleton overlay, pose and side labels, palm normals, finger bends, FPS, frame time, per-model inference time, every jutsu's state, and a **landmark recorder** that downloads JSON fixtures for regression tests. |
 
@@ -265,7 +298,7 @@ Or click the **Deploy with Vercel** button at the top of this page.
 flowchart LR
     cam["📷 Camera<br/>getUserMedia"] --> hand["HandLandmarker<br/>2 × 21 landmarks · GPU"]
     cam --> seg["ImageSegmenter<br/>person mask · ~5–20 fps"]
-    cam --> face["FaceLandmarker<br/>jawOpen · only for Katon"]
+    cam --> face["FaceLandmarker<br/>mouth · irises · blinks"]
     hand --> norm["Normalize<br/>cover-crop · mirror · side · One Euro"]
     norm --> ge["GestureEngine<br/>poses → seals → state machines → arbiter"]
     face --> ge
@@ -281,7 +314,8 @@ flowchart LR
 - **Gestures that do not flicker.** Finger bend angles come from 3D world landmarks (rotation-proof), poses need to
   stay stable for 120–180 ms before they count, seals need a hold time, and every jutsu runs an `idle → charging →
   active → releasing → cooldown` state machine with exit grace, so one bad frame never kills an effect. A pure
-  arbiter decides priorities (Kawarimi > Katon > two-hand seals > one-hand jutsu).
+  arbiter decides priorities (Kawarimi > Katon > two-hand seals > one-hand jutsu) and keeps **one jutsu at a time**;
+  a pose that is already held stays held with looser finger limits (per-finger hysteresis).
 - **Seals that never mix up.** Ram and Tiger, for example, are told apart by fingertip contact, wrist distance and
   finger angle; a confusion-matrix test proves every seal triggers only itself.
 - **Clones and substitution from the video.** A ring buffer of past frames and masks gives each clone its own delay;
@@ -290,13 +324,13 @@ flowchart LR
 
 ## Quality and testing
 
-- **134 unit tests** (Vitest): pose classification on thousands of synthetic hands (roll ±60°, yaw ±40°, noise),
+- **159 unit tests** (Vitest): pose classification on thousands of synthetic hands (roll ±60°, yaw ±40°, noise), per-finger hysteresis,
   the seal confusion matrix and the Ram/Tiger boundary sweep, state machines and hysteresis, arbiter priorities,
   throw detection, handedness resolution, cover-crop mapping, the One Euro filter, i18n key parity, corrupted
   storage, mastery and exam logic, the recorder, photosensitivity limits, and the build-time social URLs.
-- **68 end-to-end tests** (Playwright + Chromium: a fake camera with the real MediaPipe models, plus simulation mode
+- **74 end-to-end tests** (Playwright + Chromium: a fake camera with the real MediaPipe models, plus simulation mode
   for the jutsu): every jutsu reaches
-  `active` and returns to `idle` with a screenshot, every settings option has a measurable effect, the exam, photo,
+  `active` and returns to `idle` with a screenshot (Katon checked to fire from the mouth), every settings option has a measurable effect, the exam, photo,
   recording and tutorial flows, phone (390×844) and desktop (1440×900) layouts, every error screen, WebGL context
   loss, 60 s without memory growth, and a 60 s stress run of all jutsu with a flat heap and constant three.js object
   counts. Any `console.error`, page error or failed request fails the test.

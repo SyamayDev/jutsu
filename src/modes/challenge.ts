@@ -1,5 +1,8 @@
 import { isRecord, readJSON, writeJSON } from '../app/storage';
-import { JUTSU_IDS, jutsuMeta, type JutsuId } from '../jutsu/meta';
+import { JUTSU_IDS, jutsuMeta, type JutsuId, type Requirement } from '../jutsu/meta';
+
+/** What this device can do (jutsu needing something missing are left out). */
+export type Capabilities = Record<Requirement, boolean>;
 
 export const EXAM_LENGTH = 5;
 const KEY = 'exam';
@@ -39,8 +42,8 @@ export class Exam {
   }
 
   /** Picks 5 distinct jutsu; jutsu the device cannot do are left out. */
-  pick(segmentation: boolean): JutsuId[] {
-    const pool = JUTSU_IDS.filter((id) => segmentation || !jutsuMeta(id).requires.includes('segmentation'));
+  pick(caps: Capabilities): JutsuId[] {
+    const pool = JUTSU_IDS.filter((id) => jutsuMeta(id).requires.every((r) => caps[r]));
     const a = [...pool];
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(this.rand() * (i + 1));
@@ -49,10 +52,10 @@ export class Exam {
     return a.slice(0, EXAM_LENGTH);
   }
 
-  start(now: number, segmentation: boolean, targets?: JutsuId[]): void {
+  start(now: number, caps: Capabilities, targets?: JutsuId[]): void {
     this.state = {
       phase: 'running',
-      targets: targets ?? this.pick(segmentation),
+      targets: targets ?? this.pick(caps),
       index: 0,
       startedAt: now,
       splits: [],

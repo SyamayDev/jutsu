@@ -1,5 +1,12 @@
 import type { JutsuId } from '../jutsu/meta';
-import { arbitrate, type ArbiterOutput } from './arbiter';
+import {
+  ONE_HAND_ORDER,
+  arbitrate,
+  pickOneHand,
+  type ArbiterOutput,
+  type HandJutsu,
+  type OneHandJutsu,
+} from './arbiter';
 import { GESTURE, type SealKey, type Timing } from './config';
 import { classifyPose, fingerBends, handScale, palmCenter, palmNormal } from './handPose';
 import {
@@ -27,6 +34,9 @@ export const ALL_JUTSU: readonly EngineJutsuId[] = [
   'odama',
   'katon',
   'chakra',
+  'sharingan',
+  'shinraTensei',
+  'kamui',
   'combo',
 ];
 
@@ -51,6 +61,12 @@ export interface FaceInfo {
   jawOpen: number;
   /** Mouth centre in screen px. */
   mouth: Vec2 | null;
+  /** Iris centres in screen px, when known. */
+  eyes?: readonly [Vec2, Vec2] | null;
+  /** Iris radius in screen px. */
+  irisR?: number;
+  /** 0 = eyes open … 1 = closed (mean of both eyes). */
+  blink?: number;
   t: number;
 }
 
@@ -81,7 +97,7 @@ export interface ThrowInfo {
 export interface KatonInfo {
   origin: 'mouth' | 'hands';
   point: Vec2 | null;
-  /** The face could not be found while charged (hint shown). */
+  /** Charged but the face is not in view (hint shown). */
   noFace: boolean;
 }
 
@@ -96,6 +112,10 @@ export interface GestureFrame {
   arbiter: ArbiterOutput;
   throwInfo: ThrowInfo | null;
   katon: KatonInfo;
+  /** Latest face observation (mouth, eyes) for the face jutsu. */
+  face: FaceInfo;
+  /** Where the Shinra Tensei shockwave starts (between the palms when it fired). */
+  shinraCenter: Vec2 | null;
   /** Remaining clone persistence (ms) while Tajū clones linger. */
   persistLeft: number;
 }
@@ -109,6 +129,37 @@ interface HandSnapshot {
 const SIDES: readonly HandSide[] = ['left', 'right'];
 const SEG_JUTSU: ReadonlySet<EngineJutsuId> = new Set(['kageBunshin', 'taju', 'kawarimi', 'chakra']);
 
+/** Which hand and pose each one-hand jutsu needs. */
+const ONE_HAND: Readonly<Record<OneHandJutsu, { side: HandSide; pose: HandPose }>> = {
+  rasenshuriken: { side: 'right', pose: 'open' },
+  katon: { side: 'right', pose: 'two' },
+  kamui: { side: 'right', pose: 'point' },
+  chidori: { side: 'left', pose: 'open' },
+  eiso: { side: 'left', pose: 'point' },
+};
+/** Hand jutsu, in the order checked for "who is on stage". */
+const HAND_JUTSU: readonly HandJutsu[] = [
+  'odama',
+  'throw',
+  'rasenshuriken',
+  'katon',
+  'kamui',
+  'chidori',
+  'eiso',
+];
+const IS_HAND: ReadonlySet<EngineJutsuId> = new Set(HAND_JUTSU);
+/** Lingering modes that let exactly one hand jutsu run on top (powered up / copied by clones). */
+const MODES: ReadonlySet<EngineJutsuId> = new Set(['chakra', 'taju', 'sharingan']);
+/** Two-hand jutsu: when one ends, the hands relax through other poses (GESTURE.SETTLE_MS). */
+const TWO_HAND: ReadonlySet<EngineJutsuId> = new Set([
+  'kageBunshin',
+  'taju',
+  'kawarimi',
+  'chakra',
+  'odama',
+  'shinraTensei',
+]);
+
 /** Release / cooldown durations per jutsu (ms). */
 const LIFECYCLE: Record<EngineJutsuId, [number, number]> = {
   rasenshuriken: [350, 200],
@@ -121,6 +172,9 @@ const LIFECYCLE: Record<EngineJutsuId, [number, number]> = {
   odama: [450, 300],
   katon: [700, GESTURE.KATON.cooldownMs],
   chakra: [900, GESTURE.CHAKRA.cooldownMs],
+  sharingan: [600, GESTURE.SHARINGAN.cooldownMs],
+  shinraTensei: [700, GESTURE.SHINRA.cooldownMs],
+  kamui: [400, 200],
   combo: [400, 0],
 };
 
@@ -129,9 +183,16 @@ const KATON_HANDS_FIRE_MS = 2200;
 const JAW_CLOSE = 0.3;
 const HISTORY_MS = 1400;
 
+/** Between the index and middle fingertips (where two raised fingers point). */
+function fingerTips(h: TrackedHand): Vec2 {
+  return { x: (h.screen[8]!.x + h.screen[12]!.x) / 2, y: (h.screen[8]!.y + h.screen[12]!.y) / 2 };
+}
+
 /**
- * Turns hand observations into stable poses, two-hand seals and jutsu
- * lifecycles. Pure logic: no DOM, no WebGL — fully unit-testable.
+ * Turns hand (and face) observations into stable poses, two-hand seals and
+ * jutsu lifecycles. One jutsu at a time: the jutsu on stage keeps it until it
+ * ends; lingering modes (Chakra Mode, Tajū clones, Sharingan) accept one hand
+ * jutsu on top. Pure logic: no DOM, no WebGL — fully unit-testable.
  */
 export class GestureEngine {
   private readonly hands: Record<HandSide, TrackedHand | null> = { left: null, right: null };
@@ -146,9 +207,12 @@ export class GestureEngine {
     cross: new HoldTracker(),
     fists: new HoldTracker(),
     ball: new HoldTracker(),
+    push: new HoldTracker(),
   };
-  private readonly poseTrackers = {
-    rasen: new HoldTracker(),
+  private readonly poseTrackers: Record<OneHandJutsu, HoldTracker> = {
+    rasenshuriken: new HoldTracker(),
+    katon: new HoldTracker(),
+    kamui: new HoldTracker(),
     chidori: new HoldTracker(),
     eiso: new HoldTracker(),
   };
@@ -158,9 +222,13 @@ export class GestureEngine {
   private katonFaceSeen = -Infinity;
   private katonChargedAt = 0;
   private katonFireOrigin: 'mouth' | 'hands' = 'mouth';
-  /** Between the hands when the Tiger seal completed (fallback origin if the hands drop). */
+  /** Fallback fire origin (fingertips when the fire started without a face model). */
   private katonHandsPoint: Vec2 | null = null;
+  /** After a fire the mouth has to close before the next one. */
+  private katonNeedsClose = false;
   private jawClosedSince = -1;
+  private eyesClosedSince = -1;
+  private shinraCenter: Vec2 | null = null;
   private persistUntil = 0;
   private chakraFistsReleased = false;
   private unsupportedShown: Partial<Record<SealKey, boolean>> = {};
@@ -168,6 +236,8 @@ export class GestureEngine {
   private history: HandSnapshot[] = [];
   private events: GestureEvent[] = [];
   private lastFrame: GestureFrame | null = null;
+  /** When a two-hand seal or jutsu last ended (one-hand jutsu wait GESTURE.SETTLE_MS after it). */
+  private twoHandEndedAt = -Infinity;
 
   constructor() {
     this.m = Object.fromEntries(
@@ -188,7 +258,7 @@ export class GestureEngine {
       this.missingSince[side] = -1;
       const prev = this.hands[side];
       const bends = fingerBends(o.world);
-      const raw = classifyPose(bends);
+      const raw = classifyPose(bends, this.stab[side].stable);
       const pose = this.stab[side].update(raw, t, enter);
       const pc = palmCenter(o.screen);
       let velocity: Vec2 = { x: 0, y: 0 };
@@ -255,7 +325,13 @@ export class GestureEngine {
       const tr = this.sealTrackers[k];
       want[k] = tr.phase !== 'idle' ? tr.phase : raw[k] ? 'charging' : 'idle';
     }
-    const arb = arbitrate({ kawarimi: this.m.kawarimi.phase, katon: this.m.katon.phase, seals: want });
+    const k0 = this.m.katon;
+    const katonFiring = k0.phase === 'active' && k0.sub === 'fire';
+    const arb = arbitrate({
+      kawarimi: this.m.kawarimi.phase,
+      katon: katonFiring ? 'active' : 'idle',
+      seals: want,
+    });
     for (const k of SEAL_ORDER) {
       const tr = this.sealTrackers[k];
       if (!arb.allowSeal[k]) {
@@ -264,18 +340,22 @@ export class GestureEngine {
         continue;
       }
       tr.update(raw[k], t, ctx.timing.hold[k], grace(true));
+      // Hands leaving a seal pass through other poses: one-hand jutsu wait a moment.
+      if (tr.justReleased) this.twoHandEndedAt = t;
     }
 
-    // 2) One-hand poses.
-    const throwBusy = this.m.throw.phase !== 'idle';
-    this.poseTrackers.rasen.update(
-      R?.pose === 'open' && arb.oneHand && !throwBusy,
-      t,
-      0,
-      grace(false, 'right'),
-    );
-    this.poseTrackers.chidori.update(L?.pose === 'open' && arb.oneHand, t, 0, grace(false, 'left'));
-    this.poseTrackers.eiso.update(L?.pose === 'point' && arb.oneHand, t, 0, grace(false, 'left'));
+    // 2) One-hand jutsu — one at a time.
+    const settled = t - this.twoHandEndedAt >= GESTURE.SETTLE_MS;
+    const wish = {} as Record<OneHandJutsu, boolean>;
+    for (const id of ONE_HAND_ORDER) wish[id] = this.signShown(id, t, arb, settled);
+    // No new Rasenshuriken until the throw is over.
+    wish.rasenshuriken &&= this.m.throw.phase === 'idle';
+    // Katon is two fingers of the right hand only: two fingers on both hands are a seal in the making.
+    wish.katon &&= L?.pose !== 'two';
+    const pick = pickOneHand(this.handOnStage(), wish);
+    for (const id of ONE_HAND_ORDER) {
+      this.poseTrackers[id].update(pick === id, t, this.holdFor(id, ctx), grace(false, ONE_HAND[id].side));
+    }
 
     // 3) Jutsu lifecycles.
     for (const id of ALL_JUTSU) this.m[id].advance(t);
@@ -284,13 +364,16 @@ export class GestureEngine {
     this.updateKaton(t, ctx, arb);
     this.updateChakra(t, ctx);
     this.updateClones(t, ctx);
+    this.updateShinra(t, ctx);
+    this.updateSharingan(t, ctx);
     this.updateHeld('odama', this.sealTrackers.ball, ctx.timing.hold.ball, t, arb.handEffects);
-    this.updateHeld('rasenshuriken', this.poseTrackers.rasen, 0, t, arb.handEffects);
-    this.updateHeld('chidori', this.poseTrackers.chidori, 0, t, arb.handEffects);
-    this.updateHeld('eiso', this.poseTrackers.eiso, 0, t, arb.handEffects);
+    for (const id of ['rasenshuriken', 'kamui', 'chidori', 'eiso'] as const) {
+      this.updateHeld(id, this.poseTrackers[id], this.holdFor(id, ctx), t, arb.handEffects);
+    }
     this.updateThrow(t, ctx, arb);
     this.updateCombo(t);
 
+    const k = this.m.katon;
     const frame: GestureFrame = {
       t,
       left: L,
@@ -303,10 +386,15 @@ export class GestureEngine {
       throwInfo: this.throwInfo,
       katon: {
         origin: this.katonFireOrigin,
-        point: this.katonPoint(L, R),
+        point: this.katonPoint(R),
         noFace:
-          this.m.katon.phase === 'active' && this.m.katon.sub === 'charged' && t - this.katonFaceSeen > 600,
+          k.phase === 'active' &&
+          k.sub === 'charged' &&
+          ctx.faceModel !== 'failed' &&
+          t - this.katonFaceSeen > 600,
       },
+      face: this.face,
+      shinraCenter: this.shinraCenter,
       persistLeft:
         this.m.taju.phase === 'active' && this.m.taju.sub === 'persist'
           ? Math.max(0, this.persistUntil - t)
@@ -320,6 +408,27 @@ export class GestureEngine {
     return this.lastFrame;
   }
 
+  private holdFor(id: OneHandJutsu, ctx: GestureContext): number {
+    if (id === 'katon') return ctx.timing.katonHold;
+    if (id === 'kamui') return ctx.timing.kamuiHold;
+    return ctx.timing.handHold;
+  }
+
+  /**
+   * Is the one-hand sign of `id` being shown? An active jutsu survives an
+   * ambiguous pose for a while (the sign is still held); a new one waits until
+   * the hands have settled after a two-hand seal.
+   */
+  private signShown(id: OneHandJutsu, t: number, arb: ArbiterOutput, settled: boolean): boolean {
+    const { side, pose } = ONE_HAND[id];
+    const h = this.hands[side];
+    if (!h || !arb.oneHand) return false;
+    const active = this.m[id].phase === 'active';
+    if (!active && !settled) return false;
+    if (h.pose === pose) return true;
+    return active && h.pose === 'unknown' && t - this.stab[side].stableSince < GESTURE.HAND_STICKY_MS;
+  }
+
   private updateLostHands(t: number): Record<HandSide, number> {
     const fade: Record<HandSide, number> = { left: 1, right: 1 };
     for (const side of SIDES) {
@@ -330,14 +439,16 @@ export class GestureEngine {
       const since = this.missingSince[side];
       if (since < 0) continue;
       const lost = t - since;
-      if (lost >= GESTURE.LOST_HAND_GRACE_MS) {
+      const G = GESTURE.LOST_HAND_GRACE_MS;
+      if (lost >= G) {
         this.hands[side] = null;
         this.missingSince[side] = -1;
         this.stab[side].reset();
         if (side === 'right') this.throwDetector.reset();
         fade[side] = 0;
       } else {
-        fade[side] = 1 - lost / GESTURE.LOST_HAND_GRACE_MS;
+        // Short drop-outs stay invisible; only a longer loss fades the effect out.
+        fade[side] = lost < G * 0.4 ? 1 : 1 - (lost - G * 0.4) / (G * 0.6);
       }
     }
     return fade;
@@ -357,6 +468,7 @@ export class GestureEngine {
     if (m.phase === 'active') {
       m.set('releasing', t, m.sub);
       this.emit('release', id, t);
+      if (TWO_HAND.has(id)) this.twoHandEndedAt = t;
     } else if (m.phase === 'charging') {
       m.set('idle', t);
     }
@@ -364,6 +476,41 @@ export class GestureEngine {
 
   private releaseAllExcept(keep: EngineJutsuId, t: number): void {
     for (const id of ALL_JUTSU) if (id !== keep) this.release(id, t);
+  }
+
+  /** The hand jutsu currently charging or active, if any. */
+  private handOnStage(): HandJutsu | null {
+    for (const id of HAND_JUTSU) {
+      const p = this.m[id].phase;
+      if (p === 'active' || p === 'charging') return id;
+    }
+    return null;
+  }
+
+  /** Whether any jutsu (the combo aside) is charging or active. */
+  private stageBusy(): boolean {
+    for (const id of ALL_JUTSU) {
+      if (id === 'combo') continue;
+      const p = this.m[id].phase;
+      if (p === 'active' || p === 'charging') return true;
+    }
+    return false;
+  }
+
+  /**
+   * One jutsu at a time: whatever else is on stage leaves when `id` starts.
+   * A hand jutsu may run on top of a lingering mode (Chakra Mode powers it up,
+   * lingering Tajū clones copy it as the combo, the Sharingan keeps watching);
+   * any other jutsu ends the mode.
+   */
+  private takeStage(id: EngineJutsuId, t: number): void {
+    const onTopOfModes = IS_HAND.has(id);
+    for (const other of ALL_JUTSU) {
+      if (other === id || other === 'combo') continue;
+      if (onTopOfModes && MODES.has(other)) continue;
+      const p = this.m[other].phase;
+      if (p === 'active' || p === 'charging') this.release(other, t);
+    }
   }
 
   /** Needs segmentation; otherwise tell the user once per seal hold. */
@@ -387,8 +534,10 @@ export class GestureEngine {
       return;
     }
     if (m.phase === 'idle' || m.phase === 'charging') {
-      if (tr.phase === 'held') this.activate(id, t);
-      else if (tr.phase === 'charging') {
+      if (tr.phase === 'held') {
+        this.activate(id, t);
+        this.takeStage(id, t);
+      } else if (tr.phase === 'charging') {
         if (m.phase === 'idle') m.set('charging', t);
         m.progress = tr.progress(t, holdMs);
       } else if (m.phase === 'charging') m.set('idle', t);
@@ -415,11 +564,14 @@ export class GestureEngine {
     return false;
   }
 
+  /** Kawarimi: the Ram or the Tiger seal — any two-finger seal with the fingers together. */
   private updateKawarimi(t: number, ctx: GestureContext): void {
     const m = this.m.kawarimi;
-    const tr = this.sealTrackers.ram;
-    if (this.sealStart(m, tr, ctx.timing.hold.ram, t)) {
-      if (this.segOk('kawarimi', 'ram', ctx, t)) {
+    const ram = this.sealTrackers.ram;
+    const key: SealKey = ram.phase !== 'idle' ? 'ram' : 'tiger';
+    const tr = this.sealTrackers[key];
+    if (this.sealStart(m, tr, ctx.timing.hold[key], t)) {
+      if (this.segOk('kawarimi', key, ctx, t)) {
         this.activate('kawarimi', t);
         // The user vanishes: every other jutsu (clones included) goes up in smoke.
         this.releaseAllExcept('kawarimi', t);
@@ -427,61 +579,78 @@ export class GestureEngine {
     } else if (m.phase === 'active' && t - m.since >= ctx.kawarimiMs) {
       this.release('kawarimi', t);
     }
-    if (tr.phase === 'idle') this.unsupportedShown.ram = false;
+    if (ram.phase === 'idle') this.unsupportedShown.ram = false;
+    if (this.sealTrackers.tiger.phase === 'idle') this.unsupportedShown.tiger = false;
   }
 
+  /**
+   * Katon: two fingers of the right hand → charged (embers at the mouth); open
+   * the mouth → the fireball comes out of the mouth while it stays open (max
+   * 3 s). Lowering the hand before that cancels it. Without a face model the
+   * fire comes from the fingertips after 1.5 s instead.
+   */
   private updateKaton(t: number, ctx: GestureContext, arb: ArbiterOutput): void {
     const m = this.m.katon;
-    const tr = this.sealTrackers.tiger;
+    const tr = this.poseTrackers.katon;
     const K = GESTURE.KATON;
+    const faceOk = ctx.faceModel === 'ready' && this.face.present && t - this.face.t < 500;
+    if (faceOk) {
+      this.katonFaceSeen = t;
+      if (this.face.jawOpen < JAW_CLOSE) this.katonNeedsClose = false;
+    }
     if (arb.blockAll) return;
     if (m.phase === 'idle' || m.phase === 'charging') {
-      if (this.sealStart(m, tr, ctx.timing.hold.tiger, t)) {
+      if (tr.phase === 'held') {
         this.activate('katon', t, 'charged');
+        this.takeStage('katon', t);
         this.katonChargedAt = t;
-        const L = this.hands.left;
-        const R = this.hands.right;
-        this.katonHandsPoint =
-          L && R
-            ? { x: (L.screen[8]!.x + R.screen[8]!.x) / 2, y: (L.screen[8]!.y + R.screen[8]!.y) / 2 }
-            : null;
         this.katonFaceSeen = t;
         this.jawClosedSince = -1;
-      }
+      } else if (tr.phase === 'charging') {
+        if (m.phase === 'idle') m.set('charging', t);
+        m.progress = tr.progress(t, ctx.timing.katonHold);
+      } else if (m.phase === 'charging') m.set('idle', t);
       return;
     }
     if (m.phase !== 'active') return;
-    const faceOk = ctx.faceModel === 'ready' && this.face.present && t - this.face.t < 500;
-    if (faceOk) this.katonFaceSeen = t;
     if (m.sub === 'charged') {
-      if (faceOk && this.face.jawOpen > K.jawOpen) {
+      // The sign was lowered before the mouth opened: no fire.
+      if (tr.phase !== 'held') {
+        this.release('katon', t);
+        return;
+      }
+      if (faceOk && !this.katonNeedsClose && this.face.jawOpen > K.jawOpen) {
         this.katonFireOrigin = 'mouth';
         m.sub = 'fire';
         m.since = t;
-      } else if (t - this.katonFaceSeen >= K.noFaceFallbackMs) {
-        // No face model / no face: the fireball comes from between the hands.
+      } else if (ctx.faceModel === 'failed' && t - this.katonChargedAt >= K.noFaceFallbackMs) {
+        // No face model on this device: the fireball comes from the fingertips.
         this.katonFireOrigin = 'hands';
+        this.katonHandsPoint = this.hands.right ? fingerTips(this.hands.right) : null;
         m.sub = 'fire';
         m.since = t;
-      } else if (t - this.katonChargedAt >= K.chargeWindowMs) {
-        this.release('katon', t);
       }
       return;
     }
     // Fire.
     if (t - m.since >= (this.katonFireOrigin === 'hands' ? KATON_HANDS_FIRE_MS : K.maxFireMs)) {
-      this.release('katon', t);
+      this.endFire(t);
       return;
     }
     if (this.katonFireOrigin === 'mouth') {
       const closed = !faceOk || this.face.jawOpen < JAW_CLOSE;
       if (closed) {
         if (this.jawClosedSince < 0) this.jawClosedSince = t;
-        if (t - this.jawClosedSince > 180) this.release('katon', t);
+        if (t - this.jawClosedSince > 180) this.endFire(t);
       } else {
         this.jawClosedSince = -1;
       }
     }
+  }
+
+  private endFire(t: number): void {
+    this.katonNeedsClose = true;
+    this.release('katon', t);
   }
 
   private updateChakra(t: number, ctx: GestureContext): void {
@@ -491,6 +660,7 @@ export class GestureEngine {
       if (this.sealStart(m, tr, ctx.timing.hold.fists, t)) {
         if (this.segOk('chakra', 'fists', ctx, t)) {
           this.activate('chakra', t);
+          this.takeStage('chakra', t);
           this.chakraFistsReleased = false;
         } else if (m.phase === 'charging') m.set('idle', t);
       }
@@ -516,8 +686,10 @@ export class GestureEngine {
         if (kb.phase === 'idle') kb.set('charging', t);
         kb.progress = tr.progress(t, ctx.timing.hold.cross);
       } else if (held && tj.phase !== 'active') {
-        if (this.segOk('kageBunshin', 'cross', ctx, t)) this.activate('kageBunshin', t);
-        else if (kb.phase === 'charging') kb.set('idle', t);
+        if (this.segOk('kageBunshin', 'cross', ctx, t)) {
+          this.activate('kageBunshin', t);
+          this.takeStage('kageBunshin', t);
+        } else if (kb.phase === 'charging') kb.set('idle', t);
       } else if (kb.phase === 'charging') kb.set('idle', t);
     } else if (kb.phase === 'active' && !held) {
       // Released before Tajū: the clones vanish in smoke.
@@ -549,6 +721,56 @@ export class GestureEngine {
     }
   }
 
+  /** Shinra Tensei: both open palms pushed toward the camera → one shockwave. */
+  private updateShinra(t: number, ctx: GestureContext): void {
+    const m = this.m.shinraTensei;
+    const tr = this.sealTrackers.push;
+    if (this.sealStart(m, tr, ctx.timing.hold.push, t)) {
+      this.activate('shinraTensei', t);
+      this.takeStage('shinraTensei', t);
+      const L = this.hands.left;
+      const R = this.hands.right;
+      this.shinraCenter =
+        L && R
+          ? { x: (L.palmCenter.x + R.palmCenter.x) / 2, y: (L.palmCenter.y + R.palmCenter.y) / 2 }
+          : null;
+    } else if (m.phase === 'active' && t - m.since >= GESTURE.SHINRA.durationMs) {
+      this.release('shinraTensei', t);
+    }
+  }
+
+  /**
+   * Sharingan: close both eyes for a second, then open them (two seconds or
+   * more → Mangekyō). Starts only when no other jutsu is on stage; closing the
+   * eyes ≥ 2.2 s while it is active upgrades it to the Mangekyō.
+   */
+  private updateSharingan(t: number, ctx: GestureContext): void {
+    const m = this.m.sharingan;
+    const S = GESTURE.SHARINGAN;
+    if (m.phase === 'active' && t - m.since >= S.durationMs) this.release('sharingan', t);
+    const f = this.face;
+    const blink = f.blink;
+    if (ctx.faceModel !== 'ready' || !f.present || blink === undefined || t - f.t > 600) {
+      this.eyesClosedSince = -1;
+      return;
+    }
+    if (blink >= S.closed) {
+      if (this.eyesClosedSince < 0) this.eyesClosedSince = f.t;
+      return;
+    }
+    if (blink > S.open || this.eyesClosedSince < 0) return;
+    const closedFor = f.t - this.eyesClosedSince;
+    this.eyesClosedSince = -1;
+    if (closedFor < S.closeMs) return;
+    const sub = closedFor >= S.mangekyoMs ? 'mangekyo' : 'tomoe';
+    if (m.phase === 'idle' && !this.stageBusy()) {
+      this.activate('sharingan', t, sub);
+    } else if (m.phase === 'active' && sub === 'mangekyo' && m.sub !== 'mangekyo') {
+      m.sub = 'mangekyo';
+      m.since = t;
+    }
+  }
+
   private updateThrow(t: number, ctx: GestureContext, arb: ArbiterOutput): void {
     const rasen = this.m.rasenshuriken;
     const th = this.m.throw;
@@ -564,7 +786,7 @@ export class GestureEngine {
     this.activate('throw', t, kind);
     // The Rasenshuriken leaves the hand.
     this.release('rasenshuriken', t);
-    this.poseTrackers.rasen.cancel();
+    this.poseTrackers.rasenshuriken.cancel();
     this.throwDetector.reset();
   }
 
@@ -580,14 +802,13 @@ export class GestureEngine {
     else if (c.phase === 'active' && !(clones && handJutsu)) this.release('combo', t);
   }
 
-  private katonPoint(L: TrackedHand | null, R: TrackedHand | null): Vec2 | null {
-    if (this.katonFireOrigin === 'mouth' && this.face.mouth && this.face.present) return this.face.mouth;
-    if (L && R) {
-      return { x: (L.screen[8]!.x + R.screen[8]!.x) / 2, y: (L.screen[8]!.y + R.screen[8]!.y) / 2 };
-    }
-    if (this.katonHandsPoint) return this.katonHandsPoint;
-    const h = L ?? R;
-    return h ? h.palmCenter : this.face.mouth;
+  /** Where Katon's embers and fire are: the mouth when the face is in view, else the fingertips. */
+  private katonPoint(R: TrackedHand | null): Vec2 | null {
+    const fire = this.m.katon.sub === 'fire';
+    if (this.face.present && this.face.mouth && (!fire || this.katonFireOrigin === 'mouth'))
+      return this.face.mouth;
+    if (R) return fingerTips(R);
+    return this.katonHandsPoint ?? this.face.mouth;
   }
 
   private sealViews(
@@ -608,6 +829,7 @@ export class GestureEngine {
   private jutsuViews(fade: Record<HandSide, number>): Record<EngineJutsuId, JutsuView> {
     const anchor: Partial<Record<EngineJutsuId, number>> = {
       rasenshuriken: fade.right,
+      kamui: fade.right,
       chidori: fade.left,
       eiso: fade.left,
       odama: Math.min(fade.left, fade.right),
@@ -638,5 +860,8 @@ export class GestureEngine {
     for (const tr of Object.values(this.poseTrackers)) tr.reset();
     this.throwDetector.reset();
     this.history = [];
+    this.twoHandEndedAt = -Infinity;
+    this.eyesClosedSince = -1;
+    this.katonNeedsClose = false;
   }
 }

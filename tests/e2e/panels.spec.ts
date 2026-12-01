@@ -10,7 +10,7 @@ test.describe('Scenario 3 — help & settings panels', () => {
     await page.locator('[data-action=help]').click();
     await expect(help).toBeVisible();
     await expect(help).toHaveAttribute('role', 'dialog');
-    await expect(help.locator('.guide')).toHaveCount(11);
+    await expect(help.locator('.guide')).toHaveCount(14);
     await page.keyboard.press('Escape');
     await expect(help).toHaveCount(0);
     await expect(page.locator('[data-action=help]')).toBeFocused();

@@ -1,5 +1,5 @@
-import type { ScrollId } from '../jutsu/meta';
-import { jutsuMeta } from '../jutsu/meta';
+import type { TitleId } from '../jutsu/meta';
+import { titleMeta } from '../jutsu/meta';
 import { h } from './dom';
 
 const SHOW_MS = 1600;
@@ -12,9 +12,9 @@ const REPEAT_IDLE_MS = 3000;
  */
 export class TitleOverlay {
   readonly el: HTMLElement;
-  private queue: ScrollId[] = [];
-  private current: { id: ScrollId; until: number } | null = null;
-  private readonly lastSeen = new Map<ScrollId, number>();
+  private queue: TitleId[] = [];
+  private current: { id: TitleId; until: number } | null = null;
+  private readonly lastSeen = new Map<TitleId, number>();
   enabled = true;
 
   constructor(parent: HTMLElement) {
@@ -23,12 +23,12 @@ export class TitleOverlay {
   }
 
   /** Marks a jutsu as still running (resets its idle clock). */
-  touch(id: ScrollId, now: number): void {
+  touch(id: TitleId, now: number): void {
     this.lastSeen.set(id, now);
   }
 
   /** Requests the title for `id`; ignored if it ran within the last 3 s. */
-  request(id: ScrollId, now: number): void {
+  request(id: TitleId, now: number): void {
     const last = this.lastSeen.get(id);
     this.lastSeen.set(id, now);
     if (!this.enabled) return;
@@ -49,8 +49,8 @@ export class TitleOverlay {
     }
   }
 
-  private render(id: ScrollId): void {
-    const m = jutsuMeta(id);
+  private render(id: TitleId): void {
+    const m = titleMeta(id);
     const card = h(
       'div',
       { class: 'title-card', style: `--accent:${m.accent}`, 'data-title': id },

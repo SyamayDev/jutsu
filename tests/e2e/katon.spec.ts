@@ -17,7 +17,7 @@ type Api = {
 };
 
 test.describe('Katon without a face model (M5 fallback)', () => {
-  test('fires from between the hands after 1.5 s and tells the user why', async ({ page }) => {
+  test('fires from the fingertips after 1.5 s and tells the user why', async ({ page }) => {
     await startApp(page, 'sim=1&noface=1');
     expect(
       await page.evaluate(() => (window as unknown as { __NINJUTSU__: Api }).__NINJUTSU__.faceModel),
@@ -28,10 +28,12 @@ test.describe('Katon without a face model (M5 fallback)', () => {
       api.play('9');
       return t;
     });
-    // Charged first: the prompt and the "no face" hint are shown.
+    // Charged first: the prompt is shown and a toast explains the fallback.
     await expect(page.locator('.hud-prompt-text')).toHaveText('Open your mouth!');
-    await expect(page.locator('.hud-prompt-hint')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('.toast')).toHaveText('Face model unavailable — Katon fires from your hands');
+    // (Other toasts, e.g. an automatic quality change, may be on screen too.)
+    await expect(
+      page.locator('.toast', { hasText: 'Face model unavailable — Katon fires from your hands' }),
+    ).toBeVisible();
     await page.waitForFunction(
       (s) =>
         (window as unknown as { __NINJUTSU__: Api }).__NINJUTSU__

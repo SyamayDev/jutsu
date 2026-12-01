@@ -307,6 +307,59 @@ milestone aktif tanpa mengulang yang sudah selesai.
 - Folder sisa C:/c (screenshot nyasar dari sesi awal, di luar proyek) tidak bisa dihapus otomatis karena pengaman;
   hapus manual jika masih ada.
 
+## Pembaruan setelah uji kamera asli (1 Des 2026)
+
+Umpan balik Aril dari situs yang sudah di-deploy: terlalu banyak jutsu bisa aktif bersamaan (deteksi jadi kacau), jutsu
+hilang-muncul walau segel masih ditahan, Rasengan tidak pas di atas telapak; lalu: gestur dibuat lebih sederhana
+(Katon cukup dua jari kanan + buka mulut, api harus dari mulut) dan tambah jutsu keren lainnya.
+
+- [x] **Satu jutsu dalam satu waktu**: jutsu yang sedang jalan memegang "panggung" sampai selesai; jutsu tangan kiri/kanan
+      tidak lagi bersamaan; segel dua tangan baru mengakhiri mode yang sedang bertahan. Mode (Chakra, klon Tajū yang bertahan,
+      Sharingan) boleh ditemani satu jutsu tangan (power-up / kombo). Diuji unit (`pickOneHand`, engine) + E2E.
+- [x] **Jutsu bertahan selama segel ditahan**: hysteresis per jari (pose stabil bertahan sampai tekukan > 75° / < 55°),
+      pose ragu tidak langsung mematikan jutsu aktif (sampai 1 dtk), tangan hilang sesaat tidak terlihat (grace 500 ms, penuh
+      200 ms pertama), jeda 400 ms setelah segel dua tangan agar tangan yang turun tidak memicu Rasengan/Chidori "nyasar",
+      jutsu satu tangan butuh tahan 180 ms.
+- [x] **Rasengan di atas telapak**: titik efek di tengah telapak (antara pergelangan dan buku jari) dan diangkat sepanjang
+      normal telapak (telapak ke atas → bola melayang di atas telapak), dihaluskan; Chidori & kombo klon memakai titik yang sama.
+- [x] **Katon disederhanakan**: dua jari tangan kanan (tahan 0,35 dtk) → charged → buka mulut → api **dari mulut** selama mulut
+      terbuka (maks 3 dtk); turunkan tangan sebelum buka mulut = batal; mulut harus menutup sebelum semburan berikutnya. Wajah
+      tidak terlihat → petunjuk "hadapkan wajah", **tidak** lagi menembak dari tangan; api dari ujung jari hanya jika model wajah
+      gagal dimuat. Bola api kini tetap berpusat di mulut.
+- [x] **Kawarimi disederhanakan**: segel Ram **atau** Tiger (dua jari kedua tangan dirapatkan ke atas). Dua kepalan Chakra cukup
+      berjarak < 2 S (sebelumnya 1,4 S).
+- [x] **Jutsu baru**: **Sharingan** 写輪眼 (pejamkan mata ±1 dtk lalu buka; ≥ 2 dtk → **Mangekyō** 万華鏡写輪眼) — iris merah
+      prosedural dengan tomoe/baling-baling yang menempel di iris hasil FaceLandmarker; **Shinra Tensei** 神羅天征 (kedua telapak
+      didorong ke kamera) — gelombang kejut yang melengkungkan video, puing, getar, kilat lembut; **Kamui** 神威 (tunjuk dengan
+      telunjuk kanan) — pusaran dimensi di ujung jari yang memelintir video. Suara baru disintesis (shing Sharingan, dentuman
+      Shinra, loop hisapan Kamui). Simulator: tombol S, M, P, V.
+- [x] Pelacakan wajah kini berjalan terus pada laju rendah (±6–7 fps; ±20 fps saat Katon/Sharingan) dengan anggaran CPU seperti
+      segmentasi; membaca mulut, iris (titik 468/473) dan kedipan (blendshape eyeBlink).
+- [x] Top bar di depan dinding terang: tombol ID/EN dan ikon diberi latar gelap (terlihat di screenshot Aril, "EN" hampir hilang).
+- [x] UI, Gulungan ("x/13"), Bantuan (2 tips baru), Ujian (Sharingan hanya jika model wajah siap), dua bahasa, subset font
+      (kanji baru), README (EN/ID) dan `docs/QA.md` §10 diperbarui.
+- [x] `npm run check` lolos (159 unit test); `npm run e2e` 74/74 lolos (11,6 menit; uji stres: 16 jutsu/60 dtk, 60 fps, heap 15,4 → 15,4 MB, objek three.js tetap); screenshot jutsu baru diperiksa (Kamui: bug puntiran
+      yang bertambah tanpa batas diperbaiki; Shinra: gelombang diperlambat agar terlihat).
+
+### Keputusan (lanjutan)
+
+53. **Atas permintaan Aril, aturan 3.5 nomor 4 diganti**: kanan dan kiri tidak lagi boleh aktif bersamaan — satu jutsu dalam
+    satu waktu. Pengecualian yang disengaja: mode yang bertahan (Chakra, klon Tajū, Sharingan) boleh ditemani **satu** jutsu
+    tangan, karena tanpa itu power-up Chakra dan kombo klon tidak bisa dipakai.
+54. **Katon tidak lagi memakai segel Tiger** (tabel bagian 2 diganti atas permintaan Aril). Segel Tiger kini ikut memicu
+    Kawarimi, sehingga dua segel yang mirip tidak lagi berarti dua jutsu berbeda.
+55. **Fallback Katon dari tangan hanya saat model wajah gagal dimuat** (spesifikasi 4.9 juga memakai fallback saat wajah tidak
+    terlihat 1,5 dtk; diganti karena Aril meminta api selalu dari mulut).
+56. Konstanta baru/diubah di `config.ts`: `LOST_HAND_GRACE_MS` 300 → 500, `FINGER_STAY_*` 75°/55°, `HAND_HOLD_MS` 180,
+    `HAND_STICKY_MS` 1000, `SETTLE_MS` 400, `HOLD_MS.tiger` 400 → 350, `HOLD_MS.push` 300, `KATON.signHoldMs` 350 (konstanta
+    `chargeWindowMs` dihapus: charged bertahan selama segel ditahan), `KAMUI`, `SHARINGAN`, `SHINRA`.
+57. **Sharingan dipicu mata terpejam ≥ 1 dtk**, bukan gestur tangan, agar tidak menambah pose tangan yang bisa tertukar. Risiko
+    salah deteksi saat menunduk dicatat di QA §10. Sharingan hanya bisa mulai saat tidak ada jutsu lain.
+58. **Mangekyō adalah tahap kedua Sharingan**, bukan entri terpisah di Gulungan (punya judul sendiri 万華鏡写輪眼).
+59. Jumlah jutsu kini 13 (+ kombo); teks "10" di UI dibuat dinamis.
+
+---
+
 ## Laporan akhir
 
 ### Yang sudah jadi dan sudah diverifikasi

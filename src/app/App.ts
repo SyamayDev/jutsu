@@ -95,7 +95,10 @@ export class App {
     this.scrollSheet = new ScrollSheet(
       this.root,
       this.mastery,
-      () => this.engine?.segmentationAvailable ?? true,
+      () => ({
+        segmentation: this.engine?.segmentationAvailable ?? true,
+        face: this.engine?.faceModel !== 'failed',
+      }),
       () => this.tutorial.onScrollOpened(),
     );
     this.examSheet = new ExamSheet(this.root, this.exam, () => this.startExam());
@@ -239,7 +242,11 @@ export class App {
 
   private startExam(): void {
     if (!this.engine) return;
-    this.exam.start(performance.now(), this.engine.segmentationAvailable);
+    // The face model loads in the background: leave the Sharingan out until it is ready.
+    this.exam.start(performance.now(), {
+      segmentation: this.engine.segmentationAvailable,
+      face: this.engine.faceModel === 'ready',
+    });
     this.showExamCard();
   }
 

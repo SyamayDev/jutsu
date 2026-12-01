@@ -22,6 +22,8 @@ const R = (pose: SynthHandSpec['pose'], extra: Partial<SynthHandSpec> = {}) =>
   hand('right', pose, 0.66, 0.46, extra);
 const L = (pose: SynthHandSpec['pose'], extra: Partial<SynthHandSpec> = {}) =>
   hand('left', pose, 0.34, 0.46, extra);
+/** Katon: two fingers of the right hand raised beside the face. */
+const KATON = R('two', { x: 0.65, y: 0.43, roll: -6 });
 
 /** Static pose used to check that the skeleton overlay sits exactly on the drawn hands. */
 export const ALIGN: Scenario = {
@@ -29,8 +31,8 @@ export const ALIGN: Scenario = {
   label: 'align',
   frames: hold(0, HOLD, [
     // Poses that trigger no effect, so nothing covers the hands.
-    hand('right', 'two', 0.7, 0.42, { roll: -12 }),
-    hand('left', 'fist', 0.28, 0.5, { roll: 18, size: 0.26 }),
+    hand('right', 'fist', 0.7, 0.45, { roll: -12 }),
+    hand('left', 'two', 0.28, 0.46, { roll: 18, size: 0.26 }),
   ]),
 };
 
@@ -39,12 +41,12 @@ export const ALIGN_CENTER: Scenario = {
   key: 'b',
   label: 'align-center',
   frames: hold(0, HOLD, [
-    hand('right', 'two', 0.57, 0.45, { roll: -20, size: 0.24 }),
-    hand('left', 'fist', 0.43, 0.5, { roll: 10, size: 0.24 }),
+    hand('right', 'fist', 0.57, 0.48, { roll: -20, size: 0.24 }),
+    hand('left', 'two', 0.43, 0.46, { roll: 10, size: 0.24 }),
   ]),
 };
 
-/** Keys 1–0 and K: one scenario per jutsu (and the clone combo). */
+/** Keys 1–0, S, M, P, V and K: one scenario per jutsu (and the clone combo). */
 export const JUTSU_SCENARIOS: readonly Scenario[] = [
   scenario('1', 'rasenshuriken', [
     { at: 0, hands: [R('open')] },
@@ -87,16 +89,46 @@ export const JUTSU_SCENARIOS: readonly Scenario[] = [
     '9',
     'katon',
     [
-      ...hold(0, 1000, sealHands('tiger', { cy: 0.55 }), 0),
-      { at: 1001, hands: [], jaw: 0 },
-      { at: 1300, hands: [], jaw: 0 },
-      { at: 1500, hands: [], jaw: 0.85 },
-      { at: 3400, hands: [], jaw: 0.85 },
-      { at: 3600, hands: [], jaw: 0 },
+      // Two fingers of the right hand up, then the mouth opens.
+      { at: 0, hands: [KATON], jaw: 0 },
+      { at: 800, hands: [KATON], jaw: 0 },
+      { at: 1000, hands: [KATON], jaw: 0.85 },
+      { at: 2900, hands: [KATON], jaw: 0.85 },
+      { at: 3100, hands: [KATON], jaw: 0 },
+      { at: 3300, hands: [KATON], jaw: 0 },
     ],
     600,
   ),
   scenario('0', 'chakra', hold(0, 1500, sealHands('fists', { cy: 0.55 }))),
+  // Sharingan: eyes closed ~1.2 s, then open. Mangekyō: closed 2.5 s.
+  scenario(
+    's',
+    'sharingan',
+    [
+      { at: 0, hands: [], eyes: 1 },
+      { at: 1200, hands: [], eyes: 1 },
+      { at: 1201, hands: [], eyes: 0 },
+      { at: 1500, hands: [], eyes: 0 },
+    ],
+    300,
+  ),
+  scenario(
+    'm',
+    'mangekyo',
+    [
+      { at: 0, hands: [], eyes: 1 },
+      { at: 2500, hands: [], eyes: 1 },
+      { at: 2501, hands: [], eyes: 0 },
+      { at: 2800, hands: [], eyes: 0 },
+    ],
+    300,
+  ),
+  scenario('p', 'shinraTensei', hold(0, 1000, sealHands('push', { cy: 0.46 }))),
+  scenario('v', 'kamui', [
+    { at: 0, hands: [R('point', { roll: -8, y: 0.44 })] },
+    { at: 1400, hands: [R('point', { roll: -14, y: 0.42, x: 0.64 })] },
+    { at: 2800, hands: [R('point', { roll: -8, y: 0.44 })] },
+  ]),
   scenario(
     'k',
     'combo',

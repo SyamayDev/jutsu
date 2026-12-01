@@ -19,15 +19,17 @@ const SEAL_KEY: Record<SealKey, TKey> = {
   tiger: 'hud.seal.tiger',
   fists: 'hud.seal.fists',
   ball: 'hud.seal.ball',
+  push: 'hud.seal.push',
 };
 
 /** Which jutsu a seal charges (its HUD ring only shows while that jutsu can start). */
 const SEAL_JUTSU = {
   cross: 'kageBunshin',
   ram: 'kawarimi',
-  tiger: 'katon',
+  tiger: 'kawarimi',
   fists: 'chakra',
   ball: 'odama',
+  push: 'shinraTensei',
 } as const;
 
 const R = 30;

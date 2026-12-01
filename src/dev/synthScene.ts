@@ -11,6 +11,8 @@ export interface SceneState {
   hands: SynthHandSpec[];
   /** 0..1 */
   jawOpen: number;
+  /** 0 open … 1 closed */
+  eyesClosed: number;
   /** Whether the display is mirrored (synthetic hands are specified in display space). */
   mirror: boolean;
 }
@@ -21,10 +23,17 @@ export interface SynthFace {
   /** Face height in normalized video units. */
   size: number;
   jawOpen: number;
+  /** Iris centres in raw normalized video coordinates. */
+  eyes: [{ x: number; y: number }, { x: number; y: number }];
+  /** Iris radius as a fraction of the video height. */
+  irisR: number;
+  blink: number;
 }
 
 const HEAD = { x: 0.5, y: 0.3, rx: 0.1, ry: 0.135 };
 const SHOULDER_Y = 0.56;
+/** Eye offset from the head centre (before the aspect correction used when drawing). */
+const EYE_DX = 0.038;
 const SHOULDER_DX = 0.17;
 
 /**
@@ -41,7 +50,7 @@ export class SynthScene {
   private readonly mctx: CanvasRenderingContext2D;
   private readonly bg: HTMLCanvasElement;
   private hands: RawHand[] = [];
-  private state: SceneState = { hands: [], jawOpen: 0, mirror: true };
+  private state: SceneState = { hands: [], jawOpen: 0, eyesClosed: 0, mirror: true };
 
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -61,10 +70,17 @@ export class SynthScene {
   }
 
   get face(): SynthFace {
+    const dx = EYE_DX * (SCENE_H / SCENE_W) * 1.8;
     return {
       mouth: { x: HEAD.x, y: HEAD.y + HEAD.ry * 0.52 },
       size: HEAD.ry * 2,
       jawOpen: this.state.jawOpen,
+      eyes: [
+        { x: HEAD.x - dx, y: HEAD.y - 0.005 },
+        { x: HEAD.x + dx, y: HEAD.y - 0.005 },
+      ],
+      irisR: 0.0085,
+      blink: this.state.eyesClosed,
     };
   }
 
@@ -225,18 +241,35 @@ export class SynthScene {
     ctx.fill();
     if (!mask) {
       ctx.fillStyle = '#26211f';
-      for (const dx of [-0.038, 0.038]) {
+      ctx.strokeStyle = '#26211f';
+      const closed = this.state.eyesClosed > 0.5;
+      for (const dx of [-EYE_DX, EYE_DX]) {
         ctx.beginPath();
-        ctx.ellipse(
-          px(HEAD.x + dx * (H / W) * 1.8),
-          py(HEAD.y - 0.005),
-          0.011 * u,
-          0.007 * u,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
+        if (closed) {
+          // Closed eyelids: a short curved line.
+          ctx.lineWidth = 0.0035 * u;
+          ctx.ellipse(
+            px(HEAD.x + dx * (H / W) * 1.8),
+            py(HEAD.y - 0.007),
+            0.012 * u,
+            0.004 * u,
+            0,
+            0,
+            Math.PI,
+          );
+          ctx.stroke();
+        } else {
+          ctx.ellipse(
+            px(HEAD.x + dx * (H / W) * 1.8),
+            py(HEAD.y - 0.005),
+            0.011 * u,
+            0.007 * u,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
       }
       const face = this.face;
       const open = Math.max(0, Math.min(1, face.jawOpen));

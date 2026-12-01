@@ -2,7 +2,7 @@ import type { HandSide, Vec2 } from '../gestures/types';
 import type { SynthHandSpec } from './synthHand';
 import { synthHand } from './synthHand';
 
-export type SealKind = 'cross' | 'ram' | 'tiger' | 'fists' | 'ball';
+export type SealKind = 'cross' | 'ram' | 'tiger' | 'fists' | 'ball' | 'push';
 
 export interface SealOptions {
   /** Centre of the seal in display-normalized coordinates. */
@@ -152,6 +152,12 @@ export function sealHands(kind: SealKind, o: SealOptions = {}): SynthHandSpec[] 
         at({ x: -0.5 * sx, y: 0 }),
         aspect,
       );
+      return [left, right];
+    }
+    case 'push': {
+      // Both open palms toward the camera, shoulder-width apart ("pushing" the screen).
+      const right = placeHand(base('right', 'open', { roll: tilt }), palm, at({ x: 1.6 * sx, y: 0 }), aspect);
+      const left = placeHand(base('left', 'open', { roll: tilt }), palm, at({ x: -1.6 * sx, y: 0 }), aspect);
       return [left, right];
     }
     case 'ball': {

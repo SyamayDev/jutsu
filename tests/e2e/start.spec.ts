@@ -18,9 +18,9 @@ test.describe('Scenario 1 — start screen & language', () => {
     // Top 4 jutsu visible, the rest behind "See all".
     await expect(page.locator('#sign-list .sign')).toHaveCount(4);
     await expect(page.locator('#sign-list-more')).toBeHidden();
-    await page.getByRole('button', { name: 'See all 10 jutsu' }).click();
+    await page.getByRole('button', { name: 'See all 13 jutsu' }).click();
     await expect(page.locator('#sign-list-more')).toBeVisible();
-    await expect(page.locator('#sign-list-more .sign')).toHaveCount(7);
+    await expect(page.locator('#sign-list-more .sign')).toHaveCount(10);
     // Credits.
     await expect(page.locator('.credits a[href="https://github.com/SyamayDev"]')).toBeVisible();
     await expect(

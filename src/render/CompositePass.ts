@@ -86,6 +86,9 @@ uniform vec3 uLightColor[${MAX_LIGHTS}];
 uniform float uAura;
 uniform vec4 uHaze;      // x, y, radius, strength
 uniform vec4 uOdama;     // x, y, radius, strength
+uniform vec4 uSwirl;     // Kamui vortex: x, y, radius, strength
+uniform vec4 uShock;     // Shinra Tensei shockwave: x, y, radius, strength
+uniform float uShockWidth;
 uniform vec4 uTint;      // rgb, amount
 uniform float uFlash;
 uniform vec3 uFlashColor;
@@ -142,6 +145,30 @@ void main() {
     float ring = exp(-pow((d - 1.05) * 5.0, 2.0));
     sp -= normalize(dv + 1e-4) * ring * uOdama.w * uOdama.z * 0.12;
   }
+  // Kamui: the image twists into a vortex and is pulled toward its centre.
+  float swirlCore = 0.0;
+  if (uSwirl.w > 0.0) {
+    vec2 dv = sp - uSwirl.xy;
+    float d = length(dv) / max(uSwirl.z, 1.0);
+    if (d < 1.0) {
+      float k = (1.0 - d) * (1.0 - d) * uSwirl.w;
+      // Bounded twist that breathes (a time-growing angle would wind the image up forever).
+      float a = k * (6.0 + 1.5 * sin(uTime * 2.2));
+      float c = cos(a);
+      float s = sin(a);
+      dv = vec2(c * dv.x - s * dv.y, s * dv.x + c * dv.y) * (1.0 + k * 0.7);
+      sp = uSwirl.xy + dv;
+    }
+    swirlCore = uSwirl.w * exp(-d * d * 9.0);
+  }
+  // Shinra Tensei: a ring that pushes the image outward as it expands.
+  float shockBand = 0.0;
+  if (uShock.w > 0.0) {
+    vec2 dv = p - uShock.xy;
+    float d = length(dv);
+    shockBand = exp(-pow((d - uShock.z) / max(uShockWidth, 1.0), 2.0)) * uShock.w;
+    sp -= normalize(dv + 1e-4) * shockBand * 46.0;
+  }
   vec2 n = toVideo(sp);
   vec3 live = srgbToLinear(texture2D(tVideo, videoUv(n)).rgb);
   vec3 col = live;
@@ -180,6 +207,8 @@ void main() {
     // so bright skin is tinted rather than blown out to white.
     col += col * uLightColor[i] * f * 1.1 + uLightColor[i] * f * 0.06;
   }
+  if (swirlCore > 0.0) col = mix(col, vec3(0.02, 0.0, 0.05), clamp(swirlCore, 0.0, 0.92));
+  if (shockBand > 0.0) col += vec3(0.75, 0.72, 0.9) * shockBand * 0.18;
   if (uTint.w > 0.0) col = mix(col, col * uTint.rgb * 1.35 + uTint.rgb * 0.06, uTint.w);
   if (uMaskDebug > 0.0) col = mix(col, col * 0.55 + vec3(0.1, 0.45, 0.75) * 0.45, user * uMaskDebug);
   col = mix(col, uFlashColor, clamp(uFlash, 0.0, 1.0));
@@ -232,6 +261,9 @@ export class CompositePass extends Pass {
       uAura: { value: 0 },
       uHaze: { value: new THREE.Vector4() },
       uOdama: { value: new THREE.Vector4() },
+      uSwirl: { value: new THREE.Vector4() },
+      uShock: { value: new THREE.Vector4() },
+      uShockWidth: { value: 60 },
       uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
       uFlash: { value: 0 },
       uFlashColor: { value: new THREE.Color(1, 1, 1) },
@@ -335,6 +367,17 @@ export class CompositePass extends Pass {
 
   setOdama(x: number, y: number, radius: number, strength: number): void {
     (this.u.uOdama!.value as THREE.Vector4).set(x, y, radius, strength);
+  }
+
+  /** Kamui vortex (screen px); strength 0 turns it off. */
+  setSwirl(x: number, y: number, radius: number, strength: number): void {
+    (this.u.uSwirl!.value as THREE.Vector4).set(x, y, radius, strength);
+  }
+
+  /** Shinra Tensei shockwave ring (screen px); strength 0 turns it off. */
+  setShock(x: number, y: number, radius: number, strength: number, width: number): void {
+    (this.u.uShock!.value as THREE.Vector4).set(x, y, radius, strength);
+    this.u.uShockWidth!.value = width;
   }
 
   setTint(color: THREE.Color, amount: number): void {

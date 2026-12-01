@@ -46,8 +46,9 @@ progres segel.
 - [ ] Panah kuning (normal telapak) mengarah **ke kamera** (titik penuh) saat telapak menghadap kamera, dan menjauh
       (lingkaran) saat punggung tangan yang terlihat.
 - [ ] Segel **silang** (dua jari kedua tangan membentuk +) → cincin progres "Segel silang" penuh → `kageBunshin` aktif.
-- [ ] Segel **Ram 未** (menara, ujung telunjuk bersentuhan, pergelangan berjauhan) → `kawarimi` aktif, bukan `katon`.
-- [ ] Segel **Tiger 寅** (dua jari kedua tangan dirapatkan sejajar ke atas) → `katon` aktif, bukan `kawarimi`.
+- [ ] Segel **Ram 未** (menara, ujung telunjuk bersentuhan, pergelangan berjauhan) → `kawarimi` aktif.
+- [ ] Segel **Tiger 寅** (dua jari kedua tangan dirapatkan sejajar ke atas) → juga `kawarimi` (sejak pembaruan
+      1 Des 2026 keduanya memicu Kawarimi; Katon kini cukup dua jari kanan).
 - [ ] **Dua kepalan** berdekatan ditahan ±0,7 dtk → `chakra` aktif.
 - [ ] **Kedua telapak saling berhadapan** → `odama` aktif; Rasenshuriken/Chidori tidak muncul bersamaan.
 - [ ] Dengan Rasenshuriken aktif ≥ 1 dtk: **dorong cepat ke kamera** dan **kibas cepat** masing-masing memicu `throw`;
@@ -66,7 +67,8 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
       Efek tetap menempel di telapak saat tangan digerakkan cepat. Suara dengung terdengar.
 - [ ] **Chidori** — buka telapak **kiri**: petir bercabang yang terus berkedip, bola cahaya di telapak, cahaya biru di
       sekitar tangan, suara derak + kicauan.
-- [ ] Kedua tangan terbuka bersamaan → Rasenshuriken di kanan **dan** Chidori di kiri sekaligus.
+- [ ] **Satu jutsu dalam satu waktu:** telapak kanan (Rasenshuriken) lalu buka juga telapak kiri dengan menghadap ke
+      samping → Chidori **tidak** muncul sampai tangan kanan diturunkan. (Kedua telapak menghadap kamera = Shinra Tensei.)
 - [ ] **Kage Bunshin** — segel silang: dua kepulan asap di kiri-kanan, dua klon muncul (bergerak sedikit tertunda
       dari kamu). Lepaskan segel sebelum 2,5 dtk → klon hilang jadi asap.
 - [ ] Klon tidak menutupi tubuhmu sendiri (kamu selalu di depan klon); tepi klon cukup rapi di latar polos.
@@ -93,13 +95,14 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
 
 ## 6. Jutsu baru II (M5)
 
-- [ ] **Katon** — segel Tiger (dua jari kedua tangan dirapatkan ke atas) ±0,5 dtk → bara di mulut + "Buka mulutmu!".
-      Buka mulut lebar → bola api keluar dari mulut dan membesar; tutup mulut → api berhenti. Coba juga tanpa membuka mulut
-      selama 5 dtk → jutsu batal sendiri.
-- [ ] Tutupi wajah (atau menjauh dari kamera) saat charged → setelah ±1,5 dtk api keluar dari antara kedua tangan dan petunjuk
-      "Wajah tidak terlihat" muncul.
+- [ ] **Katon** — angkat **dua jari tangan kanan** (telunjuk + tengah) ±0,5 dtk → bara di mulut + "Buka mulutmu!".
+      Buka mulut lebar → bola api keluar **dari mulut** (ikut bergerak saat kepala bergerak) dan membesar; tutup mulut → api
+      berhenti. Turunkan tangan sebelum membuka mulut → Katon batal tanpa api.
+- [ ] Untuk menyembur lagi, mulut harus ditutup dulu (tidak ada api beruntun selama mulut terus terbuka).
+- [ ] Tutupi wajah (atau menjauh dari kamera) saat charged → api **tidak** keluar dari tangan; petunjuk "Wajah tidak terlihat —
+      hadapkan wajahmu ke kamera" muncul. Tampilkan wajah lagi + buka mulut → api dari mulut.
 - [ ] (Opsional) Blokir `face_landmarker.task` di DevTools → Network → lakukan Katon → toast "Model wajah tidak tersedia" dan api
-      tetap keluar dari tangan.
+      keluar dari ujung jari setelah ±1,5 dtk (satu-satunya kasus api tidak dari mulut).
 - [ ] **Chakra Mode** — dua kepalan berdekatan ±0,7 dtk: gelombang emas, aura api emas mengikuti tepi tubuh saat bergerak, bara
       naik. Rasenshuriken/Chidori terlihat lebih besar dengan percikan emas. Dua kepalan lagi → mode berakhir.
 - [ ] **Kombo** — Tajū (tahan silang > 2,5 dtk), lepas, lalu buka telapak kanan: klon ikut memegang Rasenshuriken (tertunda).
@@ -158,3 +161,24 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
 3. File `ninjutsu-landmarks-*.json` terunduh. Simpan di `tests/fixtures/real/` (lihat README di folder itu) dengan nama
    yang menjelaskan isinya, misalnya `ram-terbaca-tiger.json`, beserta catatan pose yang seharusnya.
 4. `npm test` otomatis memutar semua fixture di folder itu, sehingga perbaikan bisa dibuktikan dengan tes.
+
+## 10. Pembaruan setelah uji kamera asli (1 Des 2026)
+
+- [ ] **Rasengan di atas telapak** — telapak kanan menghadap kamera: bola di tengah telapak (bukan di pangkal jari).
+      Telapak menghadap **ke atas**: bola melayang di atas telapak. Telapak menghadap ke samping: bola di depan telapak.
+- [ ] **Jutsu bertahan selama segel ditahan** — tahan telapak kiri (Chidori) 10 dtk sambil sedikit menekuk jari, memiringkan,
+      dan menggerakkan tangan: petir tidak hilang-muncul. Tangan keluar bingkai sesaat (< 0,2 dtk) tidak membuat efek berkedip.
+- [ ] **Satu jutsu dalam satu waktu** — selama Chidori aktif, buka telapak kanan: Rasenshuriken tidak muncul. Turunkan tangan
+      kiri → setelah Chidori pudar, Rasenshuriken muncul. Setelah melepas segel dua tangan, tidak ada Rasengan/Chidori "nyasar"
+      saat tangan turun.
+- [ ] Mode Chakra / klon yang bertahan / Sharingan + satu jutsu tangan tetap bisa (Rasengan emas, kombo klon, Chidori bermata
+      Sharingan). Segel dua tangan baru (mis. silang) mengakhiri mode itu.
+- [ ] **Sharingan** — pejamkan kedua mata ±1 dtk lalu buka: iris berubah merah dengan tiga tomoe yang berputar, menempel di
+      mata saat kepala bergerak, cincin merah + judul 写輪眼. Pejamkan ≥ 2 dtk → **Mangekyō** (pola baling-baling). Berkedip biasa
+      **tidak** memicu. Catat jika menunduk ke keyboard ±1 dtk lalu menatap layar ikut memicu (kemungkinan salah deteksi).
+- [ ] **Shinra Tensei** — dorong kedua telapak terbuka ke kamera (selebar bahu): gelombang kejut melengkungkan gambar saat
+      menyapu layar, puing beterbangan, layar bergetar, satu kilat lembut. Melambaikan dua tangan biasa (bukan menghadap kamera
+      sejajar) tidak memicu.
+- [ ] **Kamui** — tunjuk dengan telunjuk kanan: pusaran ungu terbuka di ujung jari, gambar di sekitarnya terpelintir dan
+      tersedot; turunkan jari → pusaran menutup. Menunjuk sekilas (< 0,3 dtk) tidak memicu.
+- [ ] Top bar di depan dinding terang: tombol ID/EN dan ikon tetap terbaca jelas.

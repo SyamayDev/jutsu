@@ -23,9 +23,12 @@ import { CloneCombo } from './CloneCombo';
 import { CloneLayer } from './KageBunshin';
 import { Katon } from './Katon';
 import { Kawarimi } from './Kawarimi';
-import type { ScrollId } from './meta';
+import type { ScrollId, TitleId } from './meta';
 import { Odama } from './Odama';
+import { Kamui } from './Kamui';
 import { Rasenshuriken } from './Rasenshuriken';
+import { Sharingan } from './Sharingan';
+import { ShinraTensei } from './ShinraTensei';
 import { Throw } from './Throw';
 
 /** Live `prefers-reduced-motion` query: `matches` follows OS changes without a listener. */
@@ -58,6 +61,7 @@ const STINGER: Partial<Record<EngineJutsuId, ShotName>> = {
   chidori: 'zap',
   eiso: 'zap',
   odama: 'stinger',
+  kamui: 'whoosh',
   combo: 'chime',
 };
 
@@ -70,6 +74,8 @@ const TITLE_ON_ACTIVATE: ReadonlySet<EngineJutsuId> = new Set([
   'odama',
   'chakra',
   'throw',
+  'shinraTensei',
+  'kamui',
   'combo',
 ]);
 
@@ -91,7 +97,7 @@ export class JutsuManager {
   private readonly start = performance.now();
   private nowMs = 0;
   private vibrationOn = true;
-  private readonly requestTitle = (id: ScrollId) => this.deps.titles.request(id, this.nowMs);
+  private readonly requestTitle = (id: TitleId) => this.deps.titles.request(id, this.nowMs);
   private readonly doVibrate = (pattern: number | number[]) => {
     if (this.vibrationOn) this.deps.audio.vibrate(pattern);
   };
@@ -114,6 +120,9 @@ export class JutsuManager {
       new CloneCombo(this.scene, this.clones),
       new Katon(this.scene, r.composite, () => deps.onKatonNoFace()),
       new ChakraMode(this.scene, r.composite, this.clones),
+      new Sharingan(this.scene),
+      new ShinraTensei(this.scene, r.composite),
+      new Kamui(this.scene, r.composite),
     ];
   }
 
@@ -171,6 +180,8 @@ export class JutsuManager {
       'kageBunshin',
       'taju',
       'chakra',
+      'kamui',
+      'sharingan',
     ] as const) {
       if (frame.jutsu[id].phase === 'active') this.deps.titles.touch(id, now);
     }

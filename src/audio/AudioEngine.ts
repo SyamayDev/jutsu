@@ -3,7 +3,7 @@
  * Graph: voices → category bus (loops / sfx / ui) → master → compressor →
  * speakers, plus a MediaStreamDestination tap for video recording.
  */
-export type LoopName = 'rasengan' | 'chidori' | 'eiso' | 'odama' | 'fire' | 'chakra';
+export type LoopName = 'rasengan' | 'chidori' | 'eiso' | 'odama' | 'fire' | 'chakra' | 'kamui';
 export type ShotName =
   | 'poof'
   | 'bigPoof'
@@ -17,7 +17,9 @@ export type ShotName =
   | 'success'
   | 'click'
   | 'shutter'
-  | 'chime';
+  | 'chime'
+  | 'sharingan'
+  | 'shinra';
 
 type Ctx = AudioContext;
 
@@ -35,6 +37,7 @@ const LOOP_GAIN: Record<LoopName, number> = {
   odama: 0.5,
   fire: 0.6,
   chakra: 0.28,
+  kamui: 0.42,
 };
 
 export class AudioEngine {
@@ -286,6 +289,23 @@ export class AudioEngine {
           .connect(out);
         break;
       }
+      case 'kamui': {
+        // A low, wobbling suction: brown noise through a swept bandpass + a slow detuned hum.
+        const n = this.noise(ctx, b.brown);
+        sources.push(n);
+        const bp = filter('bandpass', 420, 2.2);
+        lfo(1.6, 220, bp.frequency);
+        n.connect(bp).connect(gain(1.6)).connect(out);
+        const hum = osc('sine', 62);
+        lfo(0.7, 9, hum.frequency);
+        hum.connect(gain(0.35)).connect(out);
+        const w = this.noise(ctx, b.white);
+        sources.push(w);
+        const hp = filter('bandpass', 2600, 4);
+        lfo(3.2, 1400, hp.frequency);
+        w.connect(hp).connect(gain(0.18)).connect(out);
+        break;
+      }
       case 'chakra': {
         const a = osc('sawtooth', 55);
         const c = osc('sawtooth', 82.5);
@@ -452,6 +472,24 @@ export class AudioEngine {
         src(b.white, 0.05)
           .connect(filter('highpass', 3500, 5000, 0.05))
           .connect(env(0.5, 0.002, 0.04));
+        break;
+      }
+      case 'sharingan': {
+        // A metallic "shing" (two detuned partials) over a low pulse.
+        osc('sine', 2400, 1900, 0.9).connect(env(0.22, 0.004, 0.9));
+        osc('triangle', 3410, 2900, 0.7).connect(env(0.12, 0.004, 0.7));
+        osc('sine', 120, 60, 0.4).connect(env(0.6, 0.01, 0.45));
+        break;
+      }
+      case 'shinra': {
+        // A deep pressure wave: sub sweep, long low rumble and a whoosh on top.
+        osc('sine', 70, 24, 1.6).connect(env(1.0, 0.02, 1.7));
+        src(b.brown, 2.0)
+          .connect(filter('lowpass', 700, 90, 1.8, 0.7))
+          .connect(env(1.0, 0.03, 1.9));
+        src(b.white, 0.9)
+          .connect(filter('bandpass', 2400, 300, 0.8, 1.6))
+          .connect(env(0.5, 0.02, 0.8));
         break;
       }
       case 'chime': {

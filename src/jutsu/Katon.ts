@@ -69,7 +69,8 @@ export class Katon implements JutsuEffect {
       this.origin.x = point.x;
       this.origin.y = point.y;
     }
-    if (j.phase === 'active' && j.sub === 'charged' && ctx.frame.katon.noFace && !this.seenToast) {
+    // Once per charge: the engine explains the fingertip fallback if the face model is unavailable.
+    if (j.phase === 'active' && j.sub === 'charged' && !this.seenToast) {
       this.seenToast = true;
       this.onNoFaceModel();
     }
@@ -115,9 +116,9 @@ export class Katon implements JutsuEffect {
       this.grow = Math.min(1, this.grow + ctx.dt / 0.9);
       const e = 1 - Math.pow(1 - this.grow, 3);
       const short = Math.min(ctx.W, ctx.H);
-      // From the mouth toward the centre while growing toward the viewer.
-      this.center.x = this.origin.x + (ctx.W / 2 - this.origin.x) * e * 0.55;
-      this.center.y = this.origin.y + (ctx.H / 2 - this.origin.y) * e * 0.55;
+      // Anchored at the mouth, drifting only slightly toward the centre as it grows toward the viewer.
+      this.center.x = this.origin.x + (ctx.W / 2 - this.origin.x) * e * 0.15;
+      this.center.y = this.origin.y + (ctx.H / 2 - this.origin.y) * e * 0.15;
       const radius = short * (0.08 + 0.62 * e) * 0.5 * (j.phase === 'releasing' ? 1 + (1 - fade) * 0.3 : 1);
       toWorld(ctx, this.center.x, this.center.y, this.world);
       this.ball.visible = true;

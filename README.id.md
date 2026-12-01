@@ -11,7 +11,7 @@
 <img alt="three.js" src="https://img.shields.io/badge/three.js-WebGL-000000?logo=threedotjs&logoColor=white" />
 <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-tangan%20%C2%B7%20tubuh%20%C2%B7%20wajah-0097a7?logo=google&logoColor=white" />
 <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
-<img alt="Tes" src="https://img.shields.io/badge/tes-134%20unit%20%C2%B7%2068%20E2E-2ea44f" />
+<img alt="Tes" src="https://img.shields.io/badge/tes-159%20unit%20%C2%B7%2074%20E2E-2ea44f" />
 <img alt="Privasi" src="https://img.shields.io/badge/kamera-tidak%20pernah%20keluar%20dari%20perangkat-5cc8ff" />
 <img alt="Lisensi" src="https://img.shields.io/badge/lisensi-MIT-blue" />
 </p>
@@ -31,7 +31,7 @@
 **忍術 Ninjutsu** mengubah webcam-mu menjadi tempat latihan ninja. Angkat tangan, bentuk segelnya, dan jutsu muncul di
 atas video secara langsung, mengikuti gerak tanganmu. Ini versi lanjutan dari
 [rasenshuriken.vercel.app](https://rasenshuriken.vercel.app/): semua fitur aslinya dibuat ulang, lalu ditambah menjadi
-**10 jutsu plus kombo klon**, dua bahasa, gulungan penguasaan, ujian berwaktu, foto dan rekam video, serta panel
+**13 jutsu plus kombo klon**, dua bahasa, gulungan penguasaan, ujian berwaktu, foto dan rekam video, serta panel
 pengaturan lengkap.
 
 - **100 % di perangkatmu.** Pelacakan tangan, tubuh, dan wajah berjalan di browser dengan MediaPipe (WebAssembly +
@@ -104,8 +104,8 @@ setelah segel dilepas.
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-kawarimi.jpg" alt="Balok kayu menggantikan pengguna" />
 <b>7 · 変わり身の術</b> <sub>Kawarimi no Jutsu</sub><br />
-<b>Segel Ram 未</b>: dua jari kedua tangan ke atas, ujung jari bersentuhan seperti menara, pergelangan berjauhan. Kamu
-tertukar dengan balok kayu dan menghilang selama 5 detik.
+Angkat <b>dua jari di kedua tangan lalu rapatkan</b> ke atas — berdampingan (Tiger 寅) atau ujungnya bersentuhan
+(Ram 未). Kamu tertukar dengan balok kayu dan menghilang selama 5 detik.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-odama.jpg" alt="Rasengan besar di antara dua telapak" />
@@ -118,14 +118,41 @@ tanganmu.
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-katon.jpg" alt="Bola api raksasa melesat ke arah kamera" />
 <b>9 · 火遁・豪火球の術</b> <sub>Katon: Gōkakyū no Jutsu</sub><br />
-<b>Segel Tiger 寅</b> (dua jari kedua tangan dirapatkan menunjuk ke atas), lalu <b>buka mulut</b>. Bola api raksasa
-menyembur keluar. Wajah tidak terlihat? Api keluar dari tanganmu.
+Angkat <b>dua jari tangan kanan</b>, lalu <b>buka mulut</b>: bola api raksasa menyembur dari mulutmu selama mulut
+terbuka.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-chakra.jpg" alt="Aura chakra emas di sepanjang siluet pengguna" />
 <b>10 · 九尾チャクラモード</b> <sub>Kyūbi Chakra Mode</sub><br />
 <b>Kepalkan kedua tangan</b>, dekatkan, lalu tahan sebentar. Aura emas mengalir di sepanjang siluetmu dan memperkuat
 jutsu tangan selama 15 detik.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-sharingan.jpg" alt="Mata Sharingan merah dengan tiga tomoe" />
+<b>11 · 写輪眼</b> <sub>Sharingan</sub><br />
+<b>Pejamkan kedua mata sekitar 1 detik, lalu buka</b>: matamu berubah menjadi Sharingan. Pejamkan 2 detik atau lebih
+untuk <b>Mangekyō Sharingan</b> (万華鏡写輪眼).
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-shinraTensei.jpg" alt="Cincin gelombang kejut menyapu ruangan" />
+<b>12 · 神羅天征</b> <sub>Shinra Tensei</sub><br />
+<b>Dorong kedua telapak terbuka ke arah kamera</b>, selebar bahu. Gelombang kejut menyapu layar dan melengkungkan
+semua yang dilewatinya.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-kamui.jpg" alt="Pusaran dimensi memelintir gambar di ujung jari" />
+<b>13 · 神威</b> <sub>Kamui</sub><br />
+<b>Tunjuk dengan telunjuk kanan.</b> Pusaran dimensi terbuka di ujung jarimu dan menyedot sekitarnya selama kamu
+menunjuk.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-mangekyo.jpg" alt="Mata Mangekyō Sharingan" />
+<b>11 · 万華鏡写輪眼</b> <sub>Mangekyō Sharingan</sub><br />
+Tahap kedua Sharingan: pejamkan mata 2 detik atau lebih sebelum membuka (atau saat Sharingan sedang aktif).
 </td>
 </tr>
 <tr>
@@ -140,9 +167,11 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 </table>
 
 > [!TIP]
-> Pastikan tangan terkena cahaya merata, masukkan kedua tangan dan tubuh bagian atas ke bingkai (sekitar satu lengan
-> dari kamera), lalu bentuk setiap segel dengan tenang dan tahan sebentar. HUD segel menampilkan cincin progres saat
-> segel sedang dibaca.
+> **Satu jutsu dalam satu waktu.** Selama sebuah jutsu berjalan, segel lain menunggu sampai jutsu itu selesai (Mode
+> Chakra, klon yang bertahan, dan Sharingan boleh ditemani satu jutsu tangan). Pastikan tangan terkena cahaya merata,
+> masukkan kedua tangan dan tubuh bagian atas ke bingkai (sekitar satu lengan dari kamera), lalu bentuk setiap segel
+> dengan tenang dan tahan — selama segel ditahan, jutsunya tetap ada walau pelacakan sedikit goyang. Katon dan
+> Sharingan butuh wajahmu terlihat.
 
 ## Demo lainnya
 
@@ -156,6 +185,10 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 <td width="50%"><img src="docs/images/demo-chakra.gif" alt="Aura Mode Chakra Kyuubi" /></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/images/demo-shinra.gif" alt="Gelombang kejut Shinra Tensei" /></td>
+<td width="50%"><img src="docs/images/demo-kamui.gif" alt="Pusaran Kamui di ujung jari" /></td>
+</tr>
+<tr>
 <td colspan="2" align="center"><img src="docs/images/demo-chidori.gif" width="50%" alt="Tombak petir Chidori Eisō" /></td>
 </tr>
 </table>
@@ -164,7 +197,7 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 
 | | |
 |---|---|
-| 📜 **Gulungan Jutsu** | Ke-10 jutsu dan kombo lengkap dengan kanji, romaji, nama, gestur, dan ilustrasi. Keluarkan jutsu yang sama 3 kali untuk menguasainya; pantau progresmu menuju 10/10. |
+| 📜 **Gulungan Jutsu** | Ke-13 jutsu dan kombo lengkap dengan kanji, romaji, nama, gestur, dan ilustrasi. Keluarkan jutsu yang sama 3 kali untuk menguasainya; pantau progresmu menuju 13/13. |
 | ⏱️ **Ujian Chūnin** | Lima jutsu acak melawan waktu. Peringkat S (< 25 dtk), A (< 40 dtk), B (< 60 dtk), atau C, dan rekor terbaikmu tersimpan. |
 | 🎓 **Tutorial pertama kali** | Telapak kanan → telapak kiri → segel silang → buka Gulungan. Setiap langkah maju begitu jutsu terpicu. |
 | 📸 **Foto & video** | Satu ketukan untuk PNG dengan watermark kecil 忍術, atau rekam video hingga 30 detik lengkap dengan suara. Di HP, menu berbagi langsung terbuka. |
@@ -227,7 +260,7 @@ Kamu tidak butuh kamera (atau orang) untuk melihat setiap jutsu:
 
 | URL | Isinya |
 |---|---|
-| `/?sim=1` | Ruangan, tubuh, tangan, dan wajah sintetis (pengganti kamera dan model MediaPipe) menggerakkan mesin gestur dan renderer yang asli. Tombol **1–0** memicu jutsu 1–10, **K** untuk kombo. |
+| `/?sim=1` | Ruangan, tubuh, tangan, dan wajah sintetis (pengganti kamera dan model MediaPipe) menggerakkan mesin gestur dan renderer yang asli. Tombol **1–0** memicu jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **K** kombo. |
 | `/?sim=1&debug=0` | Sama, tanpa panel debug (untuk screenshot bersih). |
 | `/?debug=1` (atau ketuk logo 忍 lima kali) | Overlay kerangka, label pose dan sisi tangan, normal telapak, tekukan jari, FPS, waktu per frame, waktu inferensi tiap model, state setiap jutsu, dan **perekam landmark** yang mengunduh fixture JSON untuk tes regresi. |
 
@@ -266,7 +299,7 @@ Atau klik tombol **Deploy with Vercel** di bagian atas halaman ini.
 flowchart LR
     cam["📷 Kamera<br/>getUserMedia"] --> hand["HandLandmarker<br/>2 × 21 titik · GPU"]
     cam --> seg["ImageSegmenter<br/>mask orang · ±5–20 fps"]
-    cam --> face["FaceLandmarker<br/>jawOpen · hanya untuk Katon"]
+    cam --> face["FaceLandmarker<br/>mulut · iris · kedipan"]
     hand --> norm["Normalisasi<br/>cover-crop · cermin · sisi · One Euro"]
     norm --> ge["GestureEngine<br/>pose → segel → state machine → arbiter"]
     face --> ge
@@ -282,7 +315,9 @@ flowchart LR
 - **Gestur yang tidak berkedip.** Sudut tekukan jari dihitung dari landmark dunia 3D (tahan rotasi), pose harus stabil
   120–180 ms sebelum dihitung, segel butuh waktu tahan, dan setiap jutsu punya state machine `idle → charging →
   active → releasing → cooldown` dengan masa tenggang keluar, sehingga satu frame rusak tidak pernah mematikan efek.
-  Arbiter murni menentukan prioritas (Kawarimi > Katon > segel dua tangan > jutsu satu tangan).
+  Arbiter murni menentukan prioritas (Kawarimi > Katon > segel dua tangan > jutsu satu tangan) dan menjaga **satu
+  jutsu dalam satu waktu**; pose yang sudah stabil tetap bertahan dengan batas tekukan jari yang lebih longgar
+  (hysteresis per jari).
 - **Segel yang tidak tertukar.** Ram dan Tiger, misalnya, dibedakan dari sentuhan ujung jari, jarak pergelangan, dan
   sudut jari; tes matriks kebingungan membuktikan setiap segel hanya memicu dirinya sendiri.
 - **Klon dan Kawarimi dari video.** Ring buffer berisi frame dan mask sebelumnya memberi setiap klon delay sendiri;
@@ -291,11 +326,11 @@ flowchart LR
 
 ## Kualitas dan pengujian
 
-- **134 unit test** (Vitest): klasifikasi pose pada ribuan tangan sintetis (roll ±60°, yaw ±40°, noise), matriks
+- **159 unit test** (Vitest): klasifikasi pose pada ribuan tangan sintetis (roll ±60°, yaw ±40°, noise), hysteresis per jari, matriks
   kebingungan segel dan sapuan batas Ram/Tiger, state machine dan hysteresis, prioritas arbiter, deteksi lempar,
   penentuan sisi tangan, pemetaan cover-crop, filter One Euro, kesamaan kunci i18n, storage rusak, logika penguasaan
   dan ujian, perekam video, batas fotosensitif, serta URL pratinjau tautan saat build.
-- **68 tes end-to-end** (Playwright + Chromium: kamera palsu dengan model MediaPipe asli, ditambah mode simulasi untuk
+- **74 tes end-to-end** (Playwright + Chromium: kamera palsu dengan model MediaPipe asli, ditambah mode simulasi untuk
   jutsu): setiap jutsu mencapai `active` lalu
   kembali `idle` beserta screenshot, setiap opsi pengaturan punya efek terukur, alur ujian, foto, rekam, dan tutorial,
   tata letak HP (390×844) dan desktop (1440×900), setiap layar error, WebGL terputus, 60 detik tanpa pertambahan

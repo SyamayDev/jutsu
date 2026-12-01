@@ -4,7 +4,7 @@ import type { SynthHandSpec } from '../../src/dev/synthHand';
 import { detectSeals, segmentApproach, type SealSet } from '../../src/gestures/twoHand';
 import { observe, pair } from './helpers';
 
-const KINDS: SealKind[] = ['cross', 'ram', 'tiger', 'fists', 'ball'];
+const KINDS: SealKind[] = ['cross', 'ram', 'tiger', 'fists', 'ball', 'push'];
 
 function seals(specs: SynthHandSpec[], mirror = true, noise = 0.003, seed = 1): SealSet {
   const { l, r } = pair(observe(forDisplay(specs, mirror), 0, { mirror, noise, seed }));
@@ -70,7 +70,6 @@ describe('negative cases trigger no seal', () => {
   ) => ({ side, pose, x, y: 0.5, size: 0.3, ...extra }) as SynthHandSpec;
 
   const cases: [string, SynthHandSpec[]][] = [
-    ['open palms facing the camera, apart', [base('left', 'open', 0.3), base('right', 'open', 0.7)]],
     ['two-finger hands far apart', [base('left', 'two', 0.25), base('right', 'two', 0.75)]],
     ['one open, one two', [base('left', 'open', 0.4), base('right', 'two', 0.6)]],
     ['fists far apart', [base('left', 'fist', 0.25), base('right', 'fist', 0.75)]],
@@ -82,9 +81,30 @@ describe('negative cases trigger no seal', () => {
     });
   }
 
-  it('ball with palms toward the camera (not facing each other)', () => {
+  it('ball with palms toward the camera (not facing each other) is the push, not the ball', () => {
     const b = sealHands('ball').map((h) => ({ ...h, yaw: 0 }));
-    expect(onlyTrue(seals(b))).toEqual([]);
+    expect(onlyTrue(seals(b))).toEqual(['push']);
+  });
+
+  it('push with one palm turned sideways', () => {
+    const p = sealHands('push');
+    expect(onlyTrue(seals([{ ...p[0]!, yaw: -70 }, p[1]!]))).toEqual([]);
+  });
+
+  it('push with the hands at very different heights', () => {
+    const p = sealHands('push');
+    expect(
+      onlyTrue(
+        seals([
+          { ...p[0]!, y: p[0]!.y - 0.25 },
+          { ...p[1]!, y: p[1]!.y + 0.2 },
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it('open palms toward the camera, wide apart, are the push', () => {
+    expect(onlyTrue(seals([base('left', 'open', 0.3), base('right', 'open', 0.7)]))).toEqual(['push']);
   });
 
   it('ball too far apart', () => {

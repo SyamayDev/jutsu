@@ -93,13 +93,31 @@ export function gestureArt(id: ScrollId): string {
       );
     case 'katon':
       return frame(
-        hand('two', 'translate(28 46) scale(1.4)') + hand('two', 'translate(36 46) scale(1.4) scale(-1 1)'),
-        '<ellipse cx="54" cy="12" rx="5" ry="6.5" opacity=".85"/><path d="M50.5 12h7" opacity=".6"/>',
+        hand('two', 'translate(22 46) scale(1.45) scale(-1 1)'),
+        '<circle cx="46" cy="18" r="9" opacity=".7"/><ellipse cx="46" cy="21.5" rx="3.6" ry="2.8" opacity=".9"/>' +
+          '<path d="M42.6 15h1.6M47.8 15h1.6" opacity=".8"/><path d="M50 22q6 -2 10 2M50 24q5 2 9 6" opacity=".7"/>',
       );
     case 'chakra':
       return frame(
         hand('fist', 'translate(24 40) scale(1.5)') + hand('fist', 'translate(40 40) scale(1.5) scale(-1 1)'),
         '<path d="M14 10q4 4 0 8M50 10q-4 4 0 8M32 4v5" opacity=".7"/>',
+      );
+    case 'sharingan':
+      return frame(
+        '<path d="M8 24q12 -12 24 0q-12 12 -24 0z"/><path d="M32 24q12 -12 24 0q-12 12 -24 0z"/>',
+        '<circle cx="20" cy="24" r="4.4"/><circle cx="20" cy="24" r="1.3" fill="currentColor"/>' +
+          '<circle cx="44" cy="24" r="4.4"/><circle cx="44" cy="24" r="1.3" fill="currentColor"/>' +
+          '<path d="M20 19.4l1.2 1.4M24 25.6l-1.8.3M17 27.3l.5-1.7M44 19.4l1.2 1.4M48 25.6l-1.8.3M41 27.3l.5-1.7" opacity=".85"/>',
+      );
+    case 'shinraTensei':
+      return frame(
+        hand('open', 'translate(18 44) scale(1.3)') + hand('open', 'translate(46 44) scale(1.3) scale(-1 1)'),
+        '<circle cx="32" cy="22" r="6" opacity=".55"/><circle cx="32" cy="22" r="12" opacity=".35"/><circle cx="32" cy="22" r="18" opacity=".18"/>',
+      );
+    case 'kamui':
+      return frame(
+        hand('point', 'translate(22 46) scale(1.45) scale(-1 1)'),
+        '<path d="M44 14a6 6 0 1 1 -6 6a9 9 0 0 1 9 -9a12 12 0 0 1 12 12" opacity=".8"/><circle cx="44" cy="20" r="1.6" fill="currentColor"/>',
       );
     case 'combo':
       return frame(

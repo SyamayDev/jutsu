@@ -9,7 +9,7 @@ import type { LightDraw } from '../render/CompositePass';
 import type { CoverMap } from '../render/coords';
 import type { PersonMask } from '../render/PersonMask';
 import type { TierConfig } from '../render/quality';
-import type { ScrollId } from './meta';
+import type { TitleId } from './meta';
 
 /** Everything an effect needs for one frame. */
 export interface FxContext {
@@ -34,7 +34,7 @@ export interface FxContext {
   smoke: Smoke;
   /** 1, or CHAKRA.buffScale while Chakra Mode runs. */
   buff: number;
-  title(id: ScrollId): void;
+  title(id: TitleId): void;
   vibrate(pattern: number | number[]): void;
   /** The user's hands as they were `delayMs` ago (clone copies). */
   handsAt(delayMs: number): { left: TrackedHand | null; right: TrackedHand | null } | null;
@@ -60,12 +60,56 @@ export function flicker(ctx: FxContext, base: number, amount: number): number {
 /** Max extrapolation of hand positions toward the render time (spec 9.4). */
 export const EXTRAPOLATE_MS = 50;
 
-/** Palm centre extrapolated with the hand's velocity (≤ 50 ms) so effects feel attached. */
-export function anchorOf(hand: TrackedHand, now: number, out: Vec2 = { x: 0, y: 0 }): Vec2 {
-  const dt = Math.min(EXTRAPOLATE_MS, Math.max(0, now - hand.lastSeen)) / 1000;
-  out.x = hand.palmCenter.x + hand.velocity.x * dt;
-  out.y = hand.palmCenter.y + hand.velocity.y * dt;
+/** How far from the wrist toward the knuckles the middle of the palm is. */
+const PALM_MIDDLE = 0.55;
+
+/**
+ * Where an effect held in the hand sits: the middle of the palm (between the
+ * wrist and the knuckles), lifted `lift` px out of the palm along its normal.
+ * A palm facing the camera keeps the ball over the palm; a palm facing up holds
+ * it above the hand, like the real thing.
+ * @param normal palm normal in display axes (x right, y down); defaults to the hand's own
+ */
+export function palmHold(
+  hand: TrackedHand,
+  lift: number,
+  out: Vec2,
+  normal: { x: number; y: number } = hand.palmNormal,
+): Vec2 {
+  const s = hand.screen;
+  const kx = (s[5]!.x + s[9]!.x + s[13]!.x + s[17]!.x) / 4;
+  const ky = (s[5]!.y + s[9]!.y + s[13]!.y + s[17]!.y) / 4;
+  out.x = s[0]!.x + (kx - s[0]!.x) * PALM_MIDDLE + normal.x * lift;
+  out.y = s[0]!.y + (ky - s[0]!.y) * PALM_MIDDLE + normal.y * lift;
   return out;
+}
+
+/**
+ * The hold point (see palmHold) extrapolated with the hand's velocity (≤ 50 ms)
+ * so effects feel attached.
+ */
+export function anchorOf(
+  hand: TrackedHand,
+  now: number,
+  out: Vec2 = { x: 0, y: 0 },
+  lift = 0,
+  normal?: { x: number; y: number },
+): Vec2 {
+  const dt = Math.min(EXTRAPOLATE_MS, Math.max(0, now - hand.lastSeen)) / 1000;
+  palmHold(hand, lift, out, normal);
+  out.x += hand.velocity.x * dt;
+  out.y += hand.velocity.y * dt;
+  return out;
+}
+
+/**
+ * Smoothed palm normal for effect placement: follows the tracked normal within
+ * ~80 ms, so landmark noise does not make a held ball wobble.
+ */
+export function followNormal(state: { x: number; y: number }, hand: TrackedHand, dt: number): void {
+  const k = 1 - Math.exp(-dt * 12);
+  state.x += (hand.palmNormal.x - state.x) * k;
+  state.y += (hand.palmNormal.y - state.y) * k;
 }
 
 /** Screen px → effects-scene world position (z = 0 plane, y up). */

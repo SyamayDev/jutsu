@@ -2,7 +2,18 @@ import * as THREE from 'three';
 import { Billboards, ParticleSystem } from '../fx/Billboards';
 import { Lightning } from '../fx/Lightning';
 import type { TrackedHand } from '../gestures/types';
-import { anchorOf, flicker, presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
+import {
+  anchorOf,
+  flicker,
+  followNormal,
+  presence,
+  toWorld,
+  type FxContext,
+  type JutsuEffect,
+} from './Jutsu';
+
+/** The lightning ball sits this many hand sizes out of the palm. */
+const CHIDORI_LIFT = 0.3;
 
 const LIGHT = new THREE.Color(0.55, 0.62, 1.0);
 const GOLD = new THREE.Color(1.6, 1.1, 0.3);
@@ -91,6 +102,7 @@ export class Chidori implements JutsuEffect {
   private readonly rig: ChidoriRig;
   private readonly sparks: ParticleSystem;
   private readonly pos = { x: 0, y: 0 };
+  private readonly normal = { x: 0, y: 0 };
   private readonly world = { x: 0, y: 0 };
   private lastHand: TrackedHand | null = null;
 
@@ -112,9 +124,10 @@ export class Chidori implements JutsuEffect {
       ctx.audio.loop('chidori', 0);
       return;
     }
-    anchorOf(hand, ctx.now, this.pos);
-    toWorld(ctx, this.pos.x, this.pos.y, this.world);
     const s = hand.scale * ctx.buff;
+    followNormal(this.normal, hand, ctx.dt);
+    anchorOf(hand, ctx.now, this.pos, s * CHIDORI_LIFT, this.normal);
+    toWorld(ctx, this.pos.x, this.pos.y, this.world);
     this.rig.update(ctx, this.world.x, this.world.y, s, vis, 6 + Math.round(4 * ctx.tier.particles));
     const n = Math.random() < ctx.tier.particles ? 2 : 1;
     for (let i = 0; i < n; i++) {

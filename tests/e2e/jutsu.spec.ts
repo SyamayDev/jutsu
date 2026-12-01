@@ -75,6 +75,10 @@ const CASES: Case[] = [
       await api(page).play('0');
     },
   },
+  { num: '11', key: 's', id: 'sharingan', shot: 700 },
+  { num: '11m', key: 'm', id: 'sharingan', shot: 700 },
+  { num: '12', key: 'p', id: 'shinraTensei', shot: 450 },
+  { num: '13', key: 'v', id: 'kamui', shot: 900 },
   { num: 'K', key: 'k', id: 'combo', shot: 1200 },
 ];
 
