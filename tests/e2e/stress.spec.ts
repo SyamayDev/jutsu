@@ -63,9 +63,12 @@ test('Scenario 8 — every jutsu in turn for 60 s: heap and three.js objects sta
   const h1 = await heapMB(page);
   const r1 = await ninjutsu(page, (n) => n.renderInfo);
 
+  // At least 60 s, and at least one full cycle (Susanoo and Amaterasu need the Mangekyō first).
   let played = 0;
-  const until = Date.now() + 60_000;
-  while (Date.now() < until) await playScenario(page, ORDER[played++ % ORDER.length]!);
+  const t0 = Date.now();
+  while (Date.now() - t0 < 60_000 || played < ORDER.length)
+    await playScenario(page, ORDER[played++ % ORDER.length]!);
+  const secs = (Date.now() - t0) / 1000;
   const fps = await ninjutsu(page, (n) => n.fps);
   await allIdle(page);
   await page.waitForTimeout(1500);
@@ -73,7 +76,7 @@ test('Scenario 8 — every jutsu in turn for 60 s: heap and three.js objects sta
   const r2 = await ninjutsu(page, (n) => n.renderInfo);
 
   console.log(
-    `[stress] ${played} jutsu in 60 s · fps ${fps.toFixed(0)} · heap ${h1.toFixed(1)} → ${h2.toFixed(1)} MB · ` +
+    `[stress] ${played} jutsu in ${secs.toFixed(0)} s · fps ${fps.toFixed(0)} · heap ${h1.toFixed(1)} → ${h2.toFixed(1)} MB · ` +
       `three.js ${JSON.stringify(r1)} → ${JSON.stringify(r2)}`,
   );
   expect(played).toBeGreaterThanOrEqual(ORDER.length);

@@ -263,7 +263,7 @@ export const id = {
   'jutsu.kirin.name': 'Sambaran Petir Kirin',
   'jutsu.kirin.short': 'Chidori, lalu angkat ke atas kepala',
   'jutsu.kirin.gesture':
-    'Buat Chidori dengan telapak kiri, lalu angkat tangan kiri ke atas kepala dan tahan: awan badai berkumpul dan petir raksasa menyambar tanganmu.',
+    'Buat Chidori dengan telapak kiri, lalu angkat tangan kiri ke atas kepala dan tahan: awan badai berkumpul dan petir raksasa menyambar di depanmu.',
   'jutsu.hachimon.name': 'Formasi Delapan Gerbang',
   'jutsu.hachimon.short': 'Acungkan jempol',
   'jutsu.hachimon.gesture':

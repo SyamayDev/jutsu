@@ -45,7 +45,7 @@ export const en: Dict = {
   'help.tip.background': 'A plain background makes clones and Kawarimi look cleaner.',
   'help.tip.slow': 'Form each sign calmly and hold it for a beat; the progress ring shows when it registers.',
   'help.tip.one': 'One jutsu at a time: finish it or lower your hands before the next one.',
-  'help.tip.face': 'Katon and the Sharingan need your face clearly in view.',
+  'help.tip.face': 'Katon, the Sharingan, Amaterasu and Susanoo need your face clearly in view.',
   'help.privacyTitle': 'Privacy',
   'help.creditsTitle': 'Credits',
   'help.debug': 'Tap the 忍 logo five times to open the debug panel.',
@@ -260,7 +260,7 @@ export const en: Dict = {
   'jutsu.kirin.name': 'Lightning Beast Kirin',
   'jutsu.kirin.short': 'Chidori, then raise it above your head',
   'jutsu.kirin.gesture':
-    'Form Chidori with your left palm, then raise your left hand above your head and hold it: storm clouds gather and a colossal bolt strikes your hand.',
+    'Form Chidori with your left palm, then raise your left hand above your head and hold it: storm clouds gather and a colossal bolt strikes down in front of you.',
   'jutsu.hachimon.name': 'Eight Gates Formation',
   'jutsu.hachimon.short': 'Thumbs up',
   'jutsu.hachimon.gesture':

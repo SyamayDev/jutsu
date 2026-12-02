@@ -392,7 +392,9 @@ judulnya muncul, dan minta lebih banyak variasi jutsu.
 - [x] Pemeriksaan screenshot: Amaterasu awalnya tampak seperti kabut merah muda (tepi terlalu terang) → inti hitam dipertebal,
       tepi diredupkan; Kirin awalnya pucat dan petirnya jadi tiang putih → kilat layar 0,6 → 0,22, petir ditipiskan dan dibuat
       menyambar dari langit ke tanah di depan pengguna.
-- [x] Verifikasi: lihat jumlah tes di laporan chat (unit + E2E + uji stres).
+- [x] Verifikasi: `npm run check` lolos (192 unit test, tanpa warning); E2E 82/82 lolos (dijalankan per kelompok karena sesi
+      sempat terputus: 39 + 21 + 19 + 3); uji stres: 18 skenario dalam 67 dtk (siklus penuh, kini minimal 60 dtk **dan** satu
+      siklus), 60 fps, heap 16,3 → 16,3 MB, objek three.js tetap. Screenshot jutsu baru, tutorial, dan panel Bantuan diperiksa.
 
 ### Keputusan (lanjutan)
 

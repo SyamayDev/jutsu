@@ -11,7 +11,7 @@
 <img alt="three.js" src="https://img.shields.io/badge/three.js-WebGL-000000?logo=threedotjs&logoColor=white" />
 <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-tangan%20%C2%B7%20tubuh%20%C2%B7%20wajah-0097a7?logo=google&logoColor=white" />
 <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
-<img alt="Tes" src="https://img.shields.io/badge/tes-159%20unit%20%C2%B7%2074%20E2E-2ea44f" />
+<img alt="Tes" src="https://img.shields.io/badge/tes-192%20unit%20%C2%B7%2082%20E2E-2ea44f" />
 <img alt="Privasi" src="https://img.shields.io/badge/kamera-tidak%20pernah%20keluar%20dari%20perangkat-5cc8ff" />
 <img alt="Lisensi" src="https://img.shields.io/badge/lisensi-MIT-blue" />
 </p>
@@ -363,11 +363,11 @@ flowchart LR
 
 ## Kualitas dan pengujian
 
-- **159 unit test** (Vitest): klasifikasi pose pada ribuan tangan sintetis (roll ±60°, yaw ±40°, noise), hysteresis per jari, matriks
+- **192 unit test** (Vitest): identitas tangan (label berkedip dan salah, tangan bersilangan, kamera belakang), klasifikasi pose pada ribuan tangan sintetis (roll ±60°, yaw ±40°, noise), hysteresis per jari, matriks
   kebingungan segel dan sapuan batas Ram/Tiger, state machine dan hysteresis, prioritas arbiter, deteksi lempar,
   penentuan sisi tangan, pemetaan cover-crop, filter One Euro, kesamaan kunci i18n, storage rusak, logika penguasaan
   dan ujian, perekam video, batas fotosensitif, serta URL pratinjau tautan saat build.
-- **74 tes end-to-end** (Playwright + Chromium: kamera palsu dengan model MediaPipe asli, ditambah mode simulasi untuk
+- **82 tes end-to-end** (Playwright + Chromium: kamera palsu dengan model MediaPipe asli, ditambah mode simulasi untuk
   jutsu): setiap jutsu mencapai `active` lalu
   kembali `idle` beserta screenshot, setiap opsi pengaturan punya efek terukur, alur ujian, foto, rekam, dan tutorial,
   tata letak HP (390×844) dan desktop (1440×900), setiap layar error, WebGL terputus, 60 detik tanpa pertambahan

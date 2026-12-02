@@ -11,7 +11,7 @@
 <img alt="three.js" src="https://img.shields.io/badge/three.js-WebGL-000000?logo=threedotjs&logoColor=white" />
 <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-hands%20%C2%B7%20body%20%C2%B7%20face-0097a7?logo=google&logoColor=white" />
 <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
-<img alt="Tests" src="https://img.shields.io/badge/tests-159%20unit%20%C2%B7%2074%20E2E-2ea44f" />
+<img alt="Tests" src="https://img.shields.io/badge/tests-192%20unit%20%C2%B7%2082%20E2E-2ea44f" />
 <img alt="Privacy" src="https://img.shields.io/badge/camera-never%20leaves%20your%20device-5cc8ff" />
 <img alt="License" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
@@ -362,11 +362,11 @@ flowchart LR
 
 ## Quality and testing
 
-- **159 unit tests** (Vitest): pose classification on thousands of synthetic hands (roll ±60°, yaw ±40°, noise), per-finger hysteresis,
+- **192 unit tests** (Vitest): hand identity (flickering and wrong labels, crossed hands, back camera), pose classification on thousands of synthetic hands (roll ±60°, yaw ±40°, noise), per-finger hysteresis,
   the seal confusion matrix and the Ram/Tiger boundary sweep, state machines and hysteresis, arbiter priorities,
   throw detection, handedness resolution, cover-crop mapping, the One Euro filter, i18n key parity, corrupted
   storage, mastery and exam logic, the recorder, photosensitivity limits, and the build-time social URLs.
-- **74 end-to-end tests** (Playwright + Chromium: a fake camera with the real MediaPipe models, plus simulation mode
+- **82 end-to-end tests** (Playwright + Chromium: a fake camera with the real MediaPipe models, plus simulation mode
   for the jutsu): every jutsu reaches
   `active` and returns to `idle` with a screenshot (Katon checked to fire from the mouth), every settings option has a measurable effect, the exam, photo,
   recording and tutorial flows, phone (390×844) and desktop (1440×900) layouts, every error screen, WebGL context

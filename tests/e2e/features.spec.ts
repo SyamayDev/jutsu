@@ -228,7 +228,7 @@ test.describe('Tutorial', () => {
     const tut = page.locator('[data-tutorial]');
     await expect(tut).toBeVisible();
     await expect(tut).toHaveAttribute('data-step', '1');
-    await expect(tut).toContainText('Show your right palm');
+    await expect(tut).toContainText('Raise your right hand');
     await page.screenshot({ path: 'test-results/tutorial.png' });
 
     await play(page, '1');
