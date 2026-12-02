@@ -8,7 +8,7 @@ import {
   type OneHandJutsu,
 } from './arbiter';
 import { GESTURE, type SealKey, type Timing } from './config';
-import { classifyPose, fingerBends, handScale, palmCenter, palmNormal } from './handPose';
+import { classifyPose, fingerBends, handScale, isThumbUp, palmCenter, palmNormal } from './handPose';
 import {
   HoldTracker,
   JutsuMachine,
@@ -18,8 +18,9 @@ import {
   type JutsuPhase,
 } from './stateMachine';
 import { ThrowDetector, type ThrowKind } from './throw';
-import { SEAL_ORDER, detectSeals, sealCenter } from './twoHand';
+import { SEAL_ORDER, detectSeals, keepsCross, sealCenter } from './twoHand';
 import type { HandObservation, HandPose, HandSide, TrackedHand, Vec2 } from './types';
+import { otherSide } from './types';
 
 export type EngineJutsuId = JutsuId | 'combo';
 
@@ -37,6 +38,10 @@ export const ALL_JUTSU: readonly EngineJutsuId[] = [
   'sharingan',
   'shinraTensei',
   'kamui',
+  'amaterasu',
+  'susanoo',
+  'kirin',
+  'hachimon',
   'combo',
 ];
 
@@ -67,6 +72,9 @@ export interface FaceInfo {
   irisR?: number;
   /** 0 = eyes open … 1 = closed (mean of both eyes). */
   blink?: number;
+  /** Per eye, 0 open … 1 closed (a wink closes one). */
+  blinkL?: number;
+  blinkR?: number;
   t: number;
 }
 
@@ -116,6 +124,8 @@ export interface GestureFrame {
   face: FaceInfo;
   /** Where the Shinra Tensei shockwave starts (between the palms when it fired). */
   shinraCenter: Vec2 | null;
+  /** Where Kirin strikes: the raised Chidori hand. */
+  kirinPoint: Vec2 | null;
   /** Remaining clone persistence (ms) while Tajū clones linger. */
   persistLeft: number;
 }
@@ -126,8 +136,23 @@ interface HandSnapshot {
   right: TrackedHand | null;
 }
 
+/** Both hands' sizes at one instant (Shinra Tensei's push toward the camera makes them grow). */
+interface PushSample {
+  t: number;
+  l: number;
+  r: number;
+}
+
 const SIDES: readonly HandSide[] = ['left', 'right'];
-const SEG_JUTSU: ReadonlySet<EngineJutsuId> = new Set(['kageBunshin', 'taju', 'kawarimi', 'chakra']);
+const SEG_JUTSU: ReadonlySet<EngineJutsuId> = new Set([
+  'kageBunshin',
+  'taju',
+  'kawarimi',
+  'chakra',
+  'susanoo',
+]);
+/** Winking again only counts once the eyes have opened (one Amaterasu per wink). */
+const WINK_USED = -2;
 
 /** Which hand and pose each one-hand jutsu needs. */
 const ONE_HAND: Readonly<Record<OneHandJutsu, { side: HandSide; pose: HandPose }>> = {
@@ -149,7 +174,9 @@ const HAND_JUTSU: readonly HandJutsu[] = [
 ];
 const IS_HAND: ReadonlySet<EngineJutsuId> = new Set(HAND_JUTSU);
 /** Lingering modes that let exactly one hand jutsu run on top (powered up / copied by clones). */
-const MODES: ReadonlySet<EngineJutsuId> = new Set(['chakra', 'taju', 'sharingan']);
+const MODES: ReadonlySet<EngineJutsuId> = new Set(['chakra', 'taju', 'sharingan', 'susanoo', 'hachimon']);
+/** Not hand jutsu, but they too run on top of the lingering modes (they come out of one). */
+const ON_TOP: ReadonlySet<EngineJutsuId> = new Set(['amaterasu', 'kirin']);
 /** Two-hand jutsu: when one ends, the hands relax through other poses (GESTURE.SETTLE_MS). */
 const TWO_HAND: ReadonlySet<EngineJutsuId> = new Set([
   'kageBunshin',
@@ -158,6 +185,7 @@ const TWO_HAND: ReadonlySet<EngineJutsuId> = new Set([
   'chakra',
   'odama',
   'shinraTensei',
+  'susanoo',
 ]);
 
 /** Release / cooldown durations per jutsu (ms). */
@@ -175,6 +203,10 @@ const LIFECYCLE: Record<EngineJutsuId, [number, number]> = {
   sharingan: [600, GESTURE.SHARINGAN.cooldownMs],
   shinraTensei: [700, GESTURE.SHINRA.cooldownMs],
   kamui: [400, 200],
+  amaterasu: [1200, GESTURE.AMATERASU.cooldownMs],
+  susanoo: [900, GESTURE.SUSANOO.cooldownMs],
+  kirin: [700, GESTURE.KIRIN.cooldownMs],
+  hachimon: [900, GESTURE.HACHIMON.cooldownMs],
   combo: [400, 0],
 };
 
@@ -218,6 +250,12 @@ export class GestureEngine {
   };
   readonly m: Record<EngineJutsuId, JutsuMachine>;
   private readonly throwDetector = new ThrowDetector();
+  /** Thumbs up held (Eight Gates). */
+  private readonly thumbTracker = new HoldTracker();
+  /** Chidori hand raised above the head (Kirin). */
+  private readonly kirinTracker = new HoldTracker();
+  private kirinPoint: Vec2 | null = null;
+  private winkSince = -1;
   private face: FaceInfo = { present: false, jawOpen: 0, mouth: null, t: -Infinity };
   private katonFaceSeen = -Infinity;
   private katonChargedAt = 0;
@@ -229,6 +267,9 @@ export class GestureEngine {
   private jawClosedSince = -1;
   private eyesClosedSince = -1;
   private shinraCenter: Vec2 | null = null;
+  /** Last time both palms were shown (Shinra Tensei ready for the push). */
+  private shinraReadyAt = -Infinity;
+  private pushHist: PushSample[] = [];
   private persistUntil = 0;
   private chakraFistsReleased = false;
   private unsupportedShown: Partial<Record<SealKey, boolean>> = {};
@@ -261,6 +302,7 @@ export class GestureEngine {
       const raw = classifyPose(bends, this.stab[side].stable);
       const pose = this.stab[side].update(raw, t, enter);
       const pc = palmCenter(o.screen);
+      const scale = handScale(o.screen);
       let velocity: Vec2 = { x: 0, y: 0 };
       if (prev) {
         const dt = (t - prev.lastSeen) / 1000;
@@ -279,8 +321,9 @@ export class GestureEngine {
         fingerBend: bends,
         palmCenter: pc,
         palmNormal: palmNormal(o.world, side, o.mirrored),
-        scale: handScale(o.screen),
+        scale,
         velocity,
+        thumbUp: pose === 'fist' && isThumbUp(o.screen, o.world, bends, scale),
         confidence: o.confidence,
         lastSeen: t,
       };
@@ -289,6 +332,13 @@ export class GestureEngine {
     }
     this.history.push({ t, left: this.hands.left, right: this.hands.right });
     while (this.history.length > 0 && this.history[0]!.t < t - HISTORY_MS) this.history.shift();
+    const L = this.hands.left;
+    const R = this.hands.right;
+    if (L && R && L.lastSeen === t && R.lastSeen === t) {
+      this.pushHist.push({ t, l: L.scale, r: R.scale });
+      while (this.pushHist.length > 0 && this.pushHist[0]!.t < t - GESTURE.SHINRA.pushWindowMs)
+        this.pushHist.shift();
+    }
   }
 
   setFace(face: FaceInfo): void {
@@ -320,6 +370,9 @@ export class GestureEngine {
 
     // 1) Seals with arbitration.
     const raw = detectSeals(L, R);
+    // A held cross survives the moments when the crossed fingers hide each other.
+    if (!raw.cross && L && R && this.sealTrackers.cross.phase === 'held')
+      raw.cross = keepsCross(L, R, (L.scale + R.scale) / 2);
     const want = {} as Record<SealKey, HoldPhase>;
     for (const k of SEAL_ORDER) {
       const tr = this.sealTrackers[k];
@@ -352,6 +405,8 @@ export class GestureEngine {
     wish.rasenshuriken &&= this.m.throw.phase === 'idle';
     // Katon is two fingers of the right hand only: two fingers on both hands are a seal in the making.
     wish.katon &&= L?.pose !== 'two';
+    // Kirin used the Chidori up: no new one while the lightning strikes.
+    wish.chidori &&= this.m.kirin.phase !== 'active' && this.m.kirin.phase !== 'releasing';
     const pick = pickOneHand(this.handOnStage(), wish);
     for (const id of ONE_HAND_ORDER) {
       this.poseTrackers[id].update(pick === id, t, this.holdFor(id, ctx), grace(false, ONE_HAND[id].side));
@@ -366,11 +421,14 @@ export class GestureEngine {
     this.updateClones(t, ctx);
     this.updateShinra(t, ctx);
     this.updateSharingan(t, ctx);
+    this.updateAmaterasu(t, ctx);
+    this.updateHachimon(t, ctx, arb, settled);
     this.updateHeld('odama', this.sealTrackers.ball, ctx.timing.hold.ball, t, arb.handEffects);
     for (const id of ['rasenshuriken', 'kamui', 'chidori', 'eiso'] as const) {
       this.updateHeld(id, this.poseTrackers[id], this.holdFor(id, ctx), t, arb.handEffects);
     }
     this.updateThrow(t, ctx, arb);
+    this.updateKirin(t, ctx);
     this.updateCombo(t);
 
     const k = this.m.katon;
@@ -395,6 +453,7 @@ export class GestureEngine {
       },
       face: this.face,
       shinraCenter: this.shinraCenter,
+      kirinPoint: this.kirinPoint,
       persistLeft:
         this.m.taju.phase === 'active' && this.m.taju.sub === 'persist'
           ? Math.max(0, this.persistUntil - t)
@@ -425,6 +484,8 @@ export class GestureEngine {
     if (!h || !arb.oneHand) return false;
     const active = this.m[id].phase === 'active';
     if (!active && !settled) return false;
+    // Two open palms are a two-hand sign in the making (Ōdama, Shinra Tensei): no single palm starts.
+    if (!active && pose === 'open' && this.hands[otherSide(side)]?.pose === 'open') return false;
     if (h.pose === pose) return true;
     return active && h.pose === 'unknown' && t - this.stab[side].stableSince < GESTURE.HAND_STICKY_MS;
   }
@@ -504,10 +565,12 @@ export class GestureEngine {
    * any other jutsu ends the mode.
    */
   private takeStage(id: EngineJutsuId, t: number): void {
-    const onTopOfModes = IS_HAND.has(id);
+    const onTopOfModes = IS_HAND.has(id) || ON_TOP.has(id);
     for (const other of ALL_JUTSU) {
       if (other === id || other === 'combo') continue;
       if (onTopOfModes && MODES.has(other)) continue;
+      // Susanoo is the Mangekyō's: the eyes stay.
+      if (id === 'susanoo' && other === 'sharingan') continue;
       const p = this.m[other].phase;
       if (p === 'active' || p === 'charging') this.release(other, t);
     }
@@ -653,24 +716,41 @@ export class GestureEngine {
     this.release('katon', t);
   }
 
+  /**
+   * Two fists: Kyūbi Chakra Mode — or Susanoo while the Mangekyō is on. Making
+   * two fists again ends the running mode early; otherwise it times out.
+   */
   private updateChakra(t: number, ctx: GestureContext): void {
-    const m = this.m.chakra;
     const tr = this.sealTrackers.fists;
-    if (m.phase === 'idle' || m.phase === 'charging') {
-      if (this.sealStart(m, tr, ctx.timing.hold.fists, t)) {
-        if (this.segOk('chakra', 'fists', ctx, t)) {
-          this.activate('chakra', t);
-          this.takeStage('chakra', t);
-          this.chakraFistsReleased = false;
-        } else if (m.phase === 'charging') m.set('idle', t);
-      }
-    } else if (m.phase === 'active') {
-      if (tr.phase === 'idle') this.chakraFistsReleased = true;
-      // Making two fists again ends the mode early.
-      if (this.chakraFistsReleased && tr.justHeld) this.release('chakra', t);
-      else if (t - m.since >= GESTURE.CHAKRA.durationMs) this.release('chakra', t);
+    if (tr.phase === 'idle') {
+      this.chakraFistsReleased = true;
+      this.unsupportedShown.fists = false;
     }
-    if (tr.phase === 'idle') this.unsupportedShown.fists = false;
+    const modes = [
+      ['chakra', GESTURE.CHAKRA.durationMs],
+      ['susanoo', GESTURE.SUSANOO.durationMs],
+    ] as const;
+    let running = false;
+    for (const [id, dur] of modes) {
+      const m = this.m[id];
+      if (m.phase !== 'active') continue;
+      running = true;
+      if (this.chakraFistsReleased && tr.justHeld) this.release(id, t);
+      else if (t - m.since >= dur) this.release(id, t);
+    }
+    if (running) return;
+    const sh = this.m.sharingan;
+    const id = sh.phase === 'active' && sh.sub === 'mangekyo' ? 'susanoo' : 'chakra';
+    const other = this.m[id === 'susanoo' ? 'chakra' : 'susanoo'];
+    if (other.phase === 'charging') other.set('idle', t);
+    const m = this.m[id];
+    if (this.sealStart(m, tr, ctx.timing.hold.fists, t)) {
+      if (this.segOk(id, 'fists', ctx, t)) {
+        this.activate(id, t);
+        this.takeStage(id, t);
+        this.chakraFistsReleased = false;
+      } else if (m.phase === 'charging') m.set('idle', t);
+    }
   }
 
   private updateClones(t: number, ctx: GestureContext): void {
@@ -721,22 +801,63 @@ export class GestureEngine {
     }
   }
 
-  /** Shinra Tensei: both open palms pushed toward the camera → one shockwave. */
+  /**
+   * Shinra Tensei: show both open palms at shoulder level (charging, sub
+   * "sign" → "ready": the HUD asks for the push), then push them toward the
+   * camera — both hands grow — and the shockwave goes off.
+   */
   private updateShinra(t: number, ctx: GestureContext): void {
     const m = this.m.shinraTensei;
     const tr = this.sealTrackers.push;
-    if (this.sealStart(m, tr, ctx.timing.hold.push, t)) {
+    const S = GESTURE.SHINRA;
+    if (tr.phase === 'held') this.shinraReadyAt = t;
+    if (m.phase === 'active') {
+      if (t - m.since >= S.durationMs) this.release('shinraTensei', t);
+      return;
+    }
+    if (m.phase !== 'idle' && m.phase !== 'charging') return;
+    // The push itself may blur the sign for a moment.
+    const ready = t - this.shinraReadyAt <= S.pushGraceMs;
+    if (ready && this.pushedForward(t)) {
       this.activate('shinraTensei', t);
       this.takeStage('shinraTensei', t);
+      this.pushHist = [];
+      this.shinraReadyAt = -Infinity;
       const L = this.hands.left;
       const R = this.hands.right;
       this.shinraCenter =
         L && R
           ? { x: (L.palmCenter.x + R.palmCenter.x) / 2, y: (L.palmCenter.y + R.palmCenter.y) / 2 }
           : null;
-    } else if (m.phase === 'active' && t - m.since >= GESTURE.SHINRA.durationMs) {
-      this.release('shinraTensei', t);
+      return;
     }
+    if (ready) {
+      if (m.phase === 'idle') m.set('charging', t);
+      m.sub = 'ready';
+      m.progress = 1;
+    } else if (tr.phase === 'charging') {
+      if (m.phase === 'idle') m.set('charging', t);
+      m.sub = 'sign';
+      m.progress = tr.progress(t, ctx.timing.hold.push);
+    } else if (m.phase === 'charging') {
+      m.set('idle', t);
+    }
+  }
+
+  /** Both hands grew within the last moment: the palms were pushed toward the camera. */
+  private pushedForward(t: number): boolean {
+    const h = this.pushHist;
+    const cur = h[h.length - 1];
+    if (!cur || t - cur.t > 150) return false;
+    let minL = Infinity;
+    let minR = Infinity;
+    for (const p of h) {
+      minL = Math.min(minL, p.l);
+      minR = Math.min(minR, p.r);
+    }
+    const gl = cur.l / minL;
+    const gr = cur.r / minR;
+    return Math.min(gl, gr) >= GESTURE.SHINRA.growEach && (gl + gr) / 2 >= GESTURE.SHINRA.grow;
   }
 
   /**
@@ -747,7 +868,9 @@ export class GestureEngine {
   private updateSharingan(t: number, ctx: GestureContext): void {
     const m = this.m.sharingan;
     const S = GESTURE.SHARINGAN;
-    if (m.phase === 'active' && t - m.since >= S.durationMs) this.release('sharingan', t);
+    // The eyes stay open while their techniques (Susanoo, Amaterasu) run.
+    const eyesBusy = this.m.susanoo.phase === 'active' || this.m.amaterasu.phase === 'active';
+    if (m.phase === 'active' && t - m.since >= S.durationMs && !eyesBusy) this.release('sharingan', t);
     const f = this.face;
     const blink = f.blink;
     if (ctx.faceModel !== 'ready' || !f.present || blink === undefined || t - f.t > 600) {
@@ -769,6 +892,105 @@ export class GestureEngine {
       m.sub = 'mangekyo';
       m.since = t;
     }
+  }
+
+  /**
+   * Amaterasu: with the Mangekyō on, wink — one eye closed, the other open —
+   * for a moment: black flames. One per wink.
+   */
+  private updateAmaterasu(t: number, ctx: GestureContext): void {
+    const m = this.m.amaterasu;
+    const A = GESTURE.AMATERASU;
+    if (m.phase === 'active' && t - m.since >= A.durationMs) this.release('amaterasu', t);
+    const f = this.face;
+    const l = f.blinkL;
+    const r = f.blinkR;
+    const winking =
+      ctx.faceModel === 'ready' &&
+      f.present &&
+      t - f.t < 600 &&
+      l !== undefined &&
+      r !== undefined &&
+      Math.max(l, r) >= A.closed &&
+      Math.min(l, r) <= A.open &&
+      Math.abs(l - r) >= A.diff;
+    if (!winking) {
+      this.winkSince = -1;
+      return;
+    }
+    if (this.winkSince === WINK_USED) return;
+    if (this.winkSince < 0) this.winkSince = f.t;
+    const sh = this.m.sharingan;
+    if (sh.phase !== 'active' || sh.sub !== 'mangekyo' || m.phase !== 'idle') return;
+    if (f.t - this.winkSince >= A.winkMs) {
+      this.activate('amaterasu', t);
+      this.takeStage('amaterasu', t);
+      this.winkSince = WINK_USED;
+    }
+  }
+
+  /** Hachimon Tonkō: thumbs up (either hand) held — a mode, when nothing else is on. */
+  private updateHachimon(t: number, ctx: GestureContext, arb: ArbiterOutput, settled: boolean): void {
+    const m = this.m.hachimon;
+    if (m.phase === 'active') {
+      if (t - m.since >= GESTURE.HACHIMON.durationMs) this.release('hachimon', t);
+      return;
+    }
+    const up = (h: TrackedHand | null) => !!h && h.pose === 'fist' && h.thumbUp;
+    const free = m.phase === 'charging' || !this.stageBusy();
+    const wish = arb.oneHand && settled && free && (up(this.hands.left) || up(this.hands.right));
+    const tr = this.thumbTracker;
+    tr.update(wish, t, ctx.timing.hachimonHold, GESTURE.EXIT_GRACE_MS);
+    if (m.phase !== 'idle' && m.phase !== 'charging') return;
+    if (tr.phase === 'held') {
+      this.activate('hachimon', t);
+      this.takeStage('hachimon', t);
+      tr.reset();
+    } else if (tr.phase === 'charging') {
+      if (m.phase === 'idle') m.set('charging', t);
+      m.progress = tr.progress(t, ctx.timing.hachimonHold);
+    } else if (m.phase === 'charging') {
+      m.set('idle', t);
+    }
+  }
+
+  /** Kirin: Chidori in the left hand, raised above the head and held — the lightning strikes there. */
+  private updateKirin(t: number, ctx: GestureContext): void {
+    const m = this.m.kirin;
+    const L = this.hands.left;
+    if (m.phase === 'active') {
+      if (L) this.kirinPoint = L.palmCenter;
+      if (t - m.since >= GESTURE.KIRIN.durationMs) this.release('kirin', t);
+      return;
+    }
+    const raised = this.m.chidori.phase === 'active' && !!L && this.raisedHigh(L, t, ctx);
+    const tr = this.kirinTracker;
+    tr.update(raised, t, ctx.timing.kirinHold, GESTURE.EXIT_GRACE_MS);
+    if (m.phase !== 'idle' && m.phase !== 'charging') return;
+    if (tr.phase === 'held' && L) {
+      this.kirinPoint = { ...L.palmCenter };
+      this.activate('kirin', t);
+      // The Chidori turns into the strike.
+      this.takeStage('kirin', t);
+      this.poseTrackers.chidori.cancel();
+      tr.reset();
+    } else if (tr.phase === 'charging') {
+      if (m.phase === 'idle') m.set('charging', t);
+      m.progress = tr.progress(t, ctx.timing.kirinHold);
+    } else if (m.phase === 'charging') {
+      m.set('idle', t);
+    }
+  }
+
+  /** The hand is above the eyes (without a face: in the top quarter of the screen). */
+  private raisedHigh(h: TrackedHand, t: number, ctx: GestureContext): boolean {
+    const f = this.face;
+    if (f.present && f.eyes && t - f.t < 1500) {
+      const [a, b] = f.eyes;
+      const iod = Math.hypot(a.x - b.x, a.y - b.y);
+      return h.palmCenter.y < (a.y + b.y) / 2 - 0.5 * iod;
+    }
+    return h.palmCenter.y < ctx.viewport.H * 0.25;
   }
 
   private updateThrow(t: number, ctx: GestureContext, arb: ArbiterOutput): void {
@@ -863,5 +1085,10 @@ export class GestureEngine {
     this.twoHandEndedAt = -Infinity;
     this.eyesClosedSince = -1;
     this.katonNeedsClose = false;
+    this.shinraReadyAt = -Infinity;
+    this.pushHist = [];
+    this.thumbTracker.reset();
+    this.kirinTracker.reset();
+    this.winkSince = -1;
   }
 }

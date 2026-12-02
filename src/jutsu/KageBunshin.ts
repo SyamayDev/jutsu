@@ -45,6 +45,10 @@ export interface Clone {
 
 const APPEAR_AT = 0.15;
 const APPEAR_LEN = 0.12;
+/** Kage Bunshin: two clones. Tajū adds waves up to the quality cap. */
+const KB_CLONES = 2;
+/** Tajū multiplies quickly once the seal was held long enough (no need to keep holding). */
+const TAJU_WAVE_MS = 300;
 
 export interface PersonRect {
   cx: number;
@@ -79,9 +83,9 @@ export function personRect(ctx: FxContext, out: PersonRect): PersonRect {
 
 /**
  * The clone layer used by Kage Bunshin (2 clones while the seal is held) and
- * Tajū Kage Bunshin (waves every 0.6 s up to the quality cap, lingering after
- * release). Clones are delayed copies of the user from the frame history,
- * composited behind the real user.
+ * Tajū Kage Bunshin (a wave of two more clones every 0.3 s up to the quality
+ * cap — 4 / 6 / 8 — lingering after release). Clones are delayed copies of the
+ * user from the frame history, composited behind the real user.
  */
 export class CloneLayer implements JutsuEffect {
   readonly clones: Clone[] = [];
@@ -118,7 +122,7 @@ export class CloneLayer implements JutsuEffect {
     const kb = ctx.frame.jutsu.kageBunshin;
     const tj = ctx.frame.jutsu.taju;
     const now = ctx.now;
-    const cap = Math.min(MAX_CLONES, ctx.tier.maxClones);
+    const cap = Math.min(MAX_CLONES, tj.phase === 'active' ? ctx.tier.maxClones : KB_CLONES);
     personRect(ctx, this.rect);
 
     // Kage Bunshin starts: two clones on either side.
@@ -126,17 +130,17 @@ export class CloneLayer implements JutsuEffect {
       this.kbSince = kb.since;
       if (this.clones.length === 0) this.addWave(ctx, now, cap);
     }
-    // Tajū: more waves while the seal is held.
+    // Tajū: the clones multiply in quick waves up to the cap, held or not.
     if (tj.phase === 'active') {
       if (this.tajuSince !== tj.since) {
         this.tajuSince = tj.since;
-        if (this.liveCount() === 0) this.addWave(ctx, now, cap);
-        this.nextWave = now + GESTURE.CLONES.waveIntervalMs;
+        this.addWave(ctx, now, cap);
+        this.nextWave = now + TAJU_WAVE_MS;
         ctx.title('taju');
       }
-      if (tj.sub === 'waves' && now >= this.nextWave) {
+      if (now >= this.nextWave && this.liveCount() < cap) {
         this.addWave(ctx, now, cap);
-        this.nextWave = now + GESTURE.CLONES.waveIntervalMs;
+        this.nextWave = now + TAJU_WAVE_MS;
       }
     }
     // Releases.
@@ -169,12 +173,14 @@ export class CloneLayer implements JutsuEffect {
 
   private addWave(ctx: FxContext, now: number, cap: number): void {
     const live = this.liveCount();
+    let added = 0;
     for (let k = 0; k < 2 && live + k < cap; k++) {
-      const index = this.clones.length;
-      if (index >= SLOTS.length) return;
+      const slot = this.freeSlot();
+      if (slot < 0) break;
+      const index = slot;
       const clone: Clone = {
         index,
-        slot: SLOTS[index]!,
+        slot: SLOTS[slot]!,
         delay: (index + 1) * GESTURE.CLONES.delayStepMs,
         born: now,
         leaving: -1,
@@ -188,8 +194,17 @@ export class CloneLayer implements JutsuEffect {
       this.clones.push(clone);
       this.placeClone(ctx, clone);
       this.puff(ctx, clone);
+      added++;
     }
-    ctx.audio.play('poof', 0.9);
+    if (added > 0) ctx.audio.play('poof', 0.9);
+  }
+
+  /** First slot no staying clone occupies (−1 when all are taken). */
+  private freeSlot(): number {
+    for (let i = 0; i < SLOTS.length; i++) {
+      if (!this.clones.some((c) => c.index === i && c.leaving < 0)) return i;
+    }
+    return -1;
   }
 
   private dismissAll(now: number, stagger: number): void {
@@ -204,12 +219,15 @@ export class CloneLayer implements JutsuEffect {
 
   private placeClone(ctx: FxContext, c: Clone): void {
     const r = this.rect;
-    const unit = 0.75 * r.w;
     c.scale = c.slot.row === 0 ? 1 : 0.78;
     c.halfW = (r.w / 2) * c.scale;
+    // Spread the slots over the room on that side, so the outer clones do not pile up at the edge
+    // (but never so close that the clones hide behind the user).
+    const reach = c.slot.lateral > 0 ? ctx.W - r.cx : r.cx;
+    const unit = Math.max(0.3 * r.w, Math.min(0.75 * r.w, (reach - (r.w / 2) * 0.8) / 2));
     let off = c.slot.lateral * unit;
-    // Keep the clone (mostly) on screen: allow ~20 % overflow at the edges.
-    const margin = c.halfW * 0.2;
+    // Keep the clone (mostly) on screen: ~20 % overflow at the edges, more for the outer slots.
+    const margin = c.halfW * (0.2 + 0.3 * Math.max(0, Math.abs(c.slot.lateral) - 1));
     const minX = c.halfW - margin;
     const maxX = ctx.W - c.halfW + margin;
     const x = Math.min(maxX, Math.max(minX, r.cx + off));

@@ -61,6 +61,8 @@ export interface TrackedHand {
   scale: number;
   /** px/s of palmCenter, smoothed. */
   velocity: Vec2;
+  /** A fist with the thumb straight and pointing up (Eight Gates). */
+  thumbUp: boolean;
   confidence: number;
   /** ms */
   lastSeen: number;

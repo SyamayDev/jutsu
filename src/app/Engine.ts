@@ -14,7 +14,8 @@ import {
   type GestureEvent,
   type GestureFrame,
 } from '../gestures/GestureEngine';
-import type { HandObservation, RawHand } from '../gestures/types';
+import type { BodyRef } from '../gestures/handIdentity';
+import type { HandObservation, RawHand, Vec2 } from '../gestures/types';
 import { downloadJson, LandmarkRecorder } from '../input/LandmarkRecorder';
 import type { HandSource } from '../input/HandSource';
 import { MediaPipeSource } from '../input/MediaPipeSource';
@@ -98,6 +99,8 @@ const SEG_BUDGET_IDLE = 0.08;
 const SEG_BUDGET_ACTIVE = 0.3;
 // Face inference: ~6–7 fps idle (eye closure for the Sharingan), ~20 fps while Katon / Sharingan run.
 const FACE_IDLE_MS = 150;
+/** The face stays the body reference for telling the hands apart this long after it was last seen. */
+const BODY_FACE_MS = 1500;
 const FACE_ACTIVE_MS = 50;
 const FACE_BUDGET_IDLE = 0.06;
 const FACE_BUDGET_ACTIVE = 0.25;
@@ -123,6 +126,8 @@ export class Engine {
   private segmenter: Segmenter | null = null;
   private face: FaceTracker | null = null;
   private lastFace = -Infinity;
+  /** Where the face was last seen: centre x and a body half-width (px). */
+  private faceRef: { x: number; half: number; t: number } | null = null;
   private assets: VisionAssets | null = null;
   private scene: SynthScene | null = null;
   readonly player = new ScenarioPlayer();
@@ -321,6 +326,7 @@ export class Engine {
       hands: forDisplay(s?.hands ?? [], mirror),
       jawOpen: s?.jaw ?? 0,
       eyesClosed: s?.eyes ?? 0,
+      wink: s?.wink ?? 0,
       mirror,
     });
     if (env.sim) this.scene.draw(now);
@@ -404,6 +410,7 @@ export class Engine {
       this.opts.settings.subscribe((next, prev) => {
         if (next.mirror !== prev.mirror) {
           this.normalizer.reset();
+          this.faceRef = null;
           this.updateMap();
         }
         if (next.quality !== prev.quality)
@@ -412,6 +419,7 @@ export class Engine {
           void this.switchCamera();
         if (next.swapHands !== prev.swapHands) {
           this.normalizer.reset();
+          this.faceRef = null;
           this.gestures.reset();
         }
         if (next.showHud !== prev.showHud) this.hud.setVisible(next.showHud);
@@ -432,6 +440,7 @@ export class Engine {
     try {
       await this.camera.start({ facing: this.settings.facing, deviceId: this.settings.deviceId });
       this.normalizer.reset();
+      this.faceRef = null;
       this.gestures.reset();
       this.observations = [];
       this.plate?.clear();
@@ -486,6 +495,7 @@ export class Engine {
           this.observations = this.normalizer.update(raw, t, {
             map: this.map,
             swap: this.settings.swapHands,
+            body: this.bodyRef(t),
           });
           this.gestures.ingest(this.observations, t, timingFor(this.settings.sensitivity));
           this.stats.infer.event();
@@ -519,19 +529,49 @@ export class Engine {
       if (!r) return;
       this.faceCost += (this.face.lastMs - this.faceCost) * 0.25;
       const m = this.map;
+      const eyes = r.eyes
+        ? ([toScreen(m, r.eyes[0].x, r.eyes[0].y), toScreen(m, r.eyes[1].x, r.eyes[1].y)] as const)
+        : null;
       this.gestures.setFace({
         present: r.present,
         jawOpen: r.jawOpen,
         mouth: r.mouth ? toScreen(m, r.mouth.x, r.mouth.y) : null,
-        eyes: r.eyes ? [toScreen(m, r.eyes[0].x, r.eyes[0].y), toScreen(m, r.eyes[1].x, r.eyes[1].y)] : null,
+        eyes,
         irisR: r.irisR * m.dh,
         blink: r.blink,
+        blinkL: r.blinkL,
+        blinkR: r.blinkR,
         t,
       });
+      if (r.present && eyes) this.noteFace(eyes, t);
     } catch (err) {
       this.lastError = String(err);
       log.handled('face inference failed', err);
     }
+  }
+
+  /** Remembers where the face is: the body reference for telling the hands apart. */
+  private noteFace(eyes: readonly [Vec2, Vec2], t: number): void {
+    const iod = Math.hypot(eyes[0].x - eyes[1].x, eyes[0].y - eyes[1].y);
+    this.faceRef = { x: (eyes[0].x + eyes[1].x) / 2, half: Math.max(30, 2.5 * iod), t };
+  }
+
+  /**
+   * The user's body centre line (a raised right hand is on its right): the face
+   * if seen recently, else the person mask, else the screen centre.
+   */
+  private bodyRef(t: number): BodyRef {
+    const W = this.renderer?.width ?? window.innerWidth;
+    const f = this.faceRef;
+    if (f && t - f.t < BODY_FACE_MS) return { x: f.x, half: f.half };
+    const b = this.mask.bbox;
+    if (this.mask.available && b) {
+      const c = toScreen(this.map, this.mask.centroid.x, this.mask.centroid.y);
+      const a = toScreen(this.map, b.x0, b.y0);
+      const z = toScreen(this.map, b.x1, b.y1);
+      return { x: c.x, half: Math.max(0.08 * W, Math.min(0.3 * W, Math.abs(z.x - a.x) * 0.3)) };
+    }
+    return { x: W / 2, half: 0.2 * W };
   }
 
   private segmentIfDue(t: number): void {
@@ -610,15 +650,22 @@ export class Engine {
     if (env.sim && this.scene) {
       const face = this.scene.face;
       const m = this.map;
+      const eyes = [
+        toScreen(m, face.eyes[0].x, face.eyes[0].y),
+        toScreen(m, face.eyes[1].x, face.eyes[1].y),
+      ] as const;
       this.gestures.setFace({
         present: !env.noFace,
         jawOpen: face.jawOpen,
         mouth: toScreen(m, face.mouth.x, face.mouth.y),
-        eyes: [toScreen(m, face.eyes[0].x, face.eyes[0].y), toScreen(m, face.eyes[1].x, face.eyes[1].y)],
+        eyes,
         irisR: face.irisR * m.dh,
         blink: face.blink,
+        blinkL: face.blinkL,
+        blinkR: face.blinkR,
         t: now,
       });
+      if (!env.noFace) this.noteFace(eyes, now);
     }
     const r = this.renderer!;
     const s = this.settings;
@@ -719,6 +766,7 @@ export class Engine {
     if (document.hidden) return;
     // Resume without jumps: forget filter history, stale hands and the frame clock.
     this.normalizer.reset();
+    this.faceRef = null;
     this.gestures.reset();
     this.observations = [];
     this.lastNow = performance.now();
@@ -751,7 +799,27 @@ export class Engine {
     }
     if (!this.debugPanel) {
       this.debugPanel = new DebugPanel(this.opts.stage);
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S', 'M', 'P', 'V', 'K'];
+      const keys = [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '0',
+        'S',
+        'M',
+        'P',
+        'V',
+        'T',
+        'U',
+        'I',
+        'G',
+        'K',
+      ];
       this.debugPanel.setButtons([
         ...keys.map((k) => ({
           label: k,
@@ -766,13 +834,16 @@ export class Engine {
     this.exposeDebug();
   }
 
-  /** Keys 1–0 trigger jutsu 1–10, S/M Sharingan/Mangekyō, P Shinra Tensei, V Kamui, K the combo. */
+  /**
+   * Keys 1–0 trigger jutsu 1–10, S/M Sharingan/Mangekyō, P Shinra Tensei, V Kamui, T Amaterasu,
+   * U Susanoo, I Kirin, G Hachimon, K the combo.
+   */
   private readonly onDebugKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, select, textarea, [role=dialog]')) return;
     const k = e.key.toLowerCase();
-    if (this.player.has(k) && /^[0-9kmpsv]$/.test(k)) {
+    if (this.player.has(k) && /^[0-9gikmpstuv]$/.test(k)) {
       this.player.play(k, performance.now());
     }
   };
@@ -844,6 +915,7 @@ export class Engine {
             this.recorder.recording ? `${this.recorder.remaining(performance.now()).toFixed(1)} s` : 'no',
           ],
           ['calibrated', this.normalizer.calibrator.inverted ? 'inverted' : 'spec'],
+          ['identity', this.normalizer.identity.describe()],
           ['mask', this.mask.available ? `mean ${this.mask.mean().toFixed(2)}` : 'n/a'],
         ],
       },
@@ -994,6 +1066,8 @@ function debugApi(engine: Engine): Record<string, unknown> {
         historyFrames: engine.historyLength,
         audioLevel: engine.audioLevel,
         persistLeft: engine.frame?.persistLeft ?? 0,
+        /** Clones on screen (staying, not leaving). */
+        clones: engine.jutsu?.clones.visible.filter((c) => c.leaving < 0).length ?? 0,
       };
     },
     get hands() {

@@ -40,9 +40,10 @@ export class HandTracker {
         baseOptions: { modelAssetBuffer: model, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        // Lower presence/tracking thresholds keep a hand tracked while crossed fingers hide part of it.
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.4,
+        minTrackingConfidence: 0.4,
       }),
     );
   }

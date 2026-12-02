@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ParticleSystem } from '../fx/Billboards';
-import type { CompositePass } from '../render/CompositePass';
+import { GOLD_AURA, type CompositePass } from '../render/CompositePass';
 import { toScreen } from '../render/coords';
 import { BILLBOARD_VERT, RING_FRAG } from '../render/shaders/rasengan';
 import { smoothstep, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
@@ -66,7 +66,7 @@ export class ChakraMode implements JutsuEffect {
           : 0;
     this.aura += (target - this.aura) * (1 - Math.exp(-ctx.dt * 5));
     if (this.aura < 0.003) this.aura = 0;
-    this.composite.setAura(this.aura);
+    ctx.aura(this.aura, GOLD_AURA);
     this.clones.auraLevel = ctx.tier.tier === 'high' ? this.aura : 0;
 
     // Embers rising from the silhouette's edge.

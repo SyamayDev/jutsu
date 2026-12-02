@@ -250,6 +250,19 @@ describe('GestureEngine — seals', () => {
     expect(f.some((x) => x.jutsu.taju.phase === 'active')).toBe(false);
   });
 
+  it('the cross held through moments where the crossed fingers hide each other still reaches Tajū', () => {
+    const e = new GestureEngine();
+    const c = sealHands('cross');
+    // Every 700 ms the model loses the left hand's middle finger for 300 ms.
+    const flicker = (t: number) => (t % 700 > 400 ? [{ ...c[0]!, flex: { middle: 0.6 } }, c[1]!] : c);
+    const f = drive(e, [{ until: 3300, hands: flicker }]);
+    expect(phase(f, 'kageBunshin', 600)).toBe('active');
+    expect(f.some((x) => x.jutsu.kageBunshin.phase === 'releasing')).toBe(false);
+    const tajuAt = firstAt(f, (x) => x.jutsu.taju.phase === 'active');
+    expect(tajuAt).toBeGreaterThan(2500);
+    expect(tajuAt).toBeLessThan(3000);
+  });
+
   it('holding the cross ≥ 2.5 s → Tajū; clones persist after release, then go', () => {
     const e = new GestureEngine();
     const c = ctx({ clonePersistMs: 3000 });
@@ -365,15 +378,56 @@ describe('GestureEngine — seals', () => {
     expect(f.some((x) => x.jutsu.shinraTensei.phase === 'active')).toBe(false);
   });
 
-  it('both palms pushed at the camera → Shinra Tensei, once', () => {
+  /** Both palms shown at shoulder level from 0, pushed toward the camera at `at` (grow over 250 ms). */
+  const pushAt = (at: number) => (t: number) => {
+    const k = Math.min(1, Math.max(0, (t - at) / 250));
+    return sealHands('push', { size: 0.26 + 0.08 * k });
+  };
+
+  it('palms shown but never pushed: ready (the HUD asks for the push), no shockwave', () => {
+    const e = new GestureEngine();
+    const f = drive(e, [{ until: 2500, hands: sealHands('push', { size: 0.26 }) }]);
+    expect(phase(f, 'shinraTensei', 2400)).toBe('charging');
+    expect(f[f.length - 1]!.jutsu.shinraTensei.sub).toBe('ready');
+    expect(e.m.shinraTensei.activations).toBe(0);
+    expect(f.some((x) => x.jutsu.rasenshuriken.phase !== 'idle' || x.jutsu.chidori.phase !== 'idle')).toBe(
+      false,
+    );
+  });
+
+  it('two open palms never start Rasengan or Chidori, even when they form no seal', () => {
+    const e = new GestureEngine();
+    // Open palms at very different heights: neither Shinra Tensei nor Ōdama.
+    const f = drive(e, [{ until: 2000, hands: [left('open', { y: 0.25 }), right('open', { y: 0.75 })] }]);
+    expect(f.every((x) => x.jutsu.rasenshuriken.phase === 'idle' && x.jutsu.chidori.phase === 'idle')).toBe(
+      true,
+    );
+  });
+
+  it('Rasengan first, then the left palm joins facing it → Ōdama takes over (no Chidori)', () => {
+    const e = new GestureEngine();
+    const ball = sealHands('ball');
+    const f = drive(e, [
+      { until: 900, hands: [ball[1]!] },
+      { until: 2500, hands: ball },
+    ]);
+    expect(phase(f, 'rasenshuriken', 800)).toBe('active');
+    expect(phase(f, 'odama', 2400)).toBe('active');
+    expect(f.every((x) => x.jutsu.chidori.phase === 'idle')).toBe(true);
+  });
+
+  it('both palms shown, then pushed forward → Shinra Tensei, once', () => {
     const e = new GestureEngine();
     const f = drive(e, [
-      { until: 1500, hands: sealHands('push') },
+      { until: 1500, hands: pushAt(700) },
       { until: 4000, hands: [] },
     ]);
+    // Palms shown: ready, waiting for the push (the HUD asks for it).
+    expect(phase(f, 'shinraTensei', 600)).toBe('charging');
+    expect(f.find((x) => x.t >= 600)!.jutsu.shinraTensei.sub).toBe('ready');
     const on = firstAt(f, (x) => x.jutsu.shinraTensei.phase === 'active');
-    expect(on).toBeGreaterThan(GESTURE.HOLD_MS.push);
-    expect(on).toBeLessThan(800);
+    expect(on).toBeGreaterThan(700);
+    expect(on).toBeLessThan(1000);
     expect(f.find((x) => x.t > on)!.shinraCenter).not.toBeNull();
     const off = firstAt(f, (x) => x.jutsu.shinraTensei.phase === 'releasing');
     expect(off - on).toBeGreaterThanOrEqual(GESTURE.SHINRA.durationMs);

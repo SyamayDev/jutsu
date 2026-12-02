@@ -13,7 +13,11 @@ export type JutsuId =
   | 'chakra'
   | 'sharingan'
   | 'shinraTensei'
-  | 'kamui';
+  | 'kamui'
+  | 'amaterasu'
+  | 'susanoo'
+  | 'kirin'
+  | 'hachimon';
 
 /** Entries shown in the scroll: the 10 jutsu plus the clone combo. */
 export type ScrollId = JutsuId | 'combo';
@@ -32,6 +36,10 @@ export const JUTSU_IDS: readonly JutsuId[] = [
   'sharingan',
   'shinraTensei',
   'kamui',
+  'amaterasu',
+  'susanoo',
+  'kirin',
+  'hachimon',
 ];
 
 /** segmentation: body mask (clones, Kawarimi, aura) · face: the face model (eyes). */
@@ -149,6 +157,38 @@ export const JUTSU_META: readonly JutsuMeta[] = [
     kanji: '神威',
     romaji: 'Kamui',
     accent: '#8f74ff',
+    requires: [],
+  }),
+  meta({
+    id: 'amaterasu',
+    num: '14',
+    kanji: '天照',
+    romaji: 'Amaterasu',
+    accent: '#ff3d5e',
+    requires: ['face'],
+  }),
+  meta({
+    id: 'susanoo',
+    num: '15',
+    kanji: '須佐能乎',
+    romaji: 'Susanoo',
+    accent: '#b07cff',
+    requires: ['face', 'segmentation'],
+  }),
+  meta({
+    id: 'kirin',
+    num: '16',
+    kanji: '麒麟',
+    romaji: 'Kirin',
+    accent: '#a9c2ff',
+    requires: [],
+  }),
+  meta({
+    id: 'hachimon',
+    num: '17',
+    kanji: '八門遁甲',
+    romaji: 'Hachimon Tonkō',
+    accent: '#4fe3a5',
     requires: [],
   }),
   meta({

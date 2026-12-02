@@ -7,7 +7,7 @@ describe('quality tiers', () => {
       maxPixelRatio: 1,
       bloom: 'off',
       particles: 0.4,
-      maxClones: 2,
+      maxClones: 4,
       history: 8,
       haze: false,
     });
@@ -15,7 +15,7 @@ describe('quality tiers', () => {
       maxPixelRatio: 1.5,
       bloom: 'half',
       particles: 0.7,
-      maxClones: 4,
+      maxClones: 6,
       history: 16,
     });
     expect(TIERS.high).toMatchObject({

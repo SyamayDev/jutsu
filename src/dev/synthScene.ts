@@ -13,6 +13,8 @@ export interface SceneState {
   jawOpen: number;
   /** 0 open … 1 closed */
   eyesClosed: number;
+  /** One eye (the left one on screen) closed: a wink, 0 … 1. */
+  wink?: number;
   /** Whether the display is mirrored (synthetic hands are specified in display space). */
   mirror: boolean;
 }
@@ -28,6 +30,8 @@ export interface SynthFace {
   /** Iris radius as a fraction of the video height. */
   irisR: number;
   blink: number;
+  blinkL: number;
+  blinkR: number;
 }
 
 const HEAD = { x: 0.5, y: 0.3, rx: 0.1, ry: 0.135 };
@@ -80,7 +84,9 @@ export class SynthScene {
         { x: HEAD.x + dx, y: HEAD.y - 0.005 },
       ],
       irisR: 0.0085,
-      blink: this.state.eyesClosed,
+      blink: (Math.max(this.state.eyesClosed, this.state.wink ?? 0) + this.state.eyesClosed) / 2,
+      blinkL: Math.max(this.state.eyesClosed, this.state.wink ?? 0),
+      blinkR: this.state.eyesClosed,
     };
   }
 
@@ -242,10 +248,11 @@ export class SynthScene {
     if (!mask) {
       ctx.fillStyle = '#26211f';
       ctx.strokeStyle = '#26211f';
-      const closed = this.state.eyesClosed > 0.5;
+      const both = this.state.eyesClosed > 0.5;
+      const wink = (this.state.wink ?? 0) > 0.5;
       for (const dx of [-EYE_DX, EYE_DX]) {
         ctx.beginPath();
-        if (closed) {
+        if (both || (wink && dx < 0)) {
           // Closed eyelids: a short curved line.
           ctx.lineWidth = 0.0035 * u;
           ctx.ellipse(

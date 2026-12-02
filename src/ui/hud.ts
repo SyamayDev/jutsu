@@ -146,7 +146,7 @@ export class Hud {
     let key: TKey | null = null;
     let progress = 0;
     let at: Vec2 | null = null;
-    for (const s of ['ram', 'tiger', 'cross', 'fists', 'ball'] as const) {
+    for (const s of ['ram', 'tiger', 'cross', 'fists', 'ball', 'push'] as const) {
       const seal = f.seals[s];
       const j = f.jutsu[SEAL_JUTSU[s]];
       if (seal.phase === 'charging' && (j.phase === 'idle' || j.phase === 'charging')) {
@@ -176,19 +176,23 @@ export class Hud {
     this.ring.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
   }
 
+  /** Katon charged → "Open your mouth!"; Shinra Tensei palms shown → "Push forward!". */
   private updatePrompt(f: GestureFrame): void {
     const k = f.jutsu.katon;
-    const show = k.phase === 'active' && k.sub === 'charged';
-    this.prompt.hidden = !show;
-    if (!show) {
+    const sh = f.jutsu.shinraTensei;
+    let key: TKey | null = null;
+    if (k.phase === 'active' && k.sub === 'charged') key = 'hud.openMouth';
+    else if (sh.phase === 'charging' && sh.sub === 'ready') key = 'hud.pushForward';
+    this.prompt.hidden = key === null;
+    if (key === null) {
       this.promptKey = '';
       return;
     }
-    if (this.promptKey !== 'hud.openMouth') {
-      this.promptKey = 'hud.openMouth';
-      bindText(this.promptText, 'hud.openMouth');
+    if (this.promptKey !== key) {
+      this.promptKey = key;
+      bindText(this.promptText, key);
     }
-    this.hint.hidden = !f.katon.noFace;
+    this.hint.hidden = key !== 'hud.openMouth' || !f.katon.noFace;
   }
 
   /** Kawarimi countdown ring (null hides it). Shown even when the seal HUD is off: it is part of the jutsu. */

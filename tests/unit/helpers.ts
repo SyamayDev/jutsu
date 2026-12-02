@@ -36,8 +36,10 @@ export function observe(specs: SynthHandSpec[], t = 0, o: ObserveOptions = {}): 
 
 /** Observation → the hand fields the seal rules need (pose taken straight from the classifier). */
 export function sealHand(o: HandObservation): SealHand {
+  const bends = fingerBends(o.world);
   return {
-    pose: classifyPose(fingerBends(o.world)),
+    pose: classifyPose(bends),
+    fingerBend: bends,
     screen: o.screen,
     palmCenter: palmCenter(o.screen),
     palmNormal: palmNormal(o.world, o.side, o.mirrored),

@@ -8,6 +8,8 @@ export interface Keyframe {
   jaw?: number;
   /** Eye closure 0 (open) … 1 (closed). */
   eyes?: number;
+  /** One eye closed (a wink) 0 … 1. */
+  wink?: number;
 }
 
 export interface Scenario {
@@ -20,6 +22,7 @@ export interface ScenarioSample {
   hands: SynthHandSpec[];
   jaw: number;
   eyes: number;
+  wink: number;
   done: boolean;
 }
 
@@ -43,7 +46,13 @@ export function sampleScenario(s: Scenario, t: number): ScenarioSample {
   const frames = s.frames;
   const last = frames[frames.length - 1]!;
   if (t >= last.at)
-    return { hands: last.hands.map((h) => ({ ...h })), jaw: last.jaw ?? 0, eyes: last.eyes ?? 0, done: true };
+    return {
+      hands: last.hands.map((h) => ({ ...h })),
+      jaw: last.jaw ?? 0,
+      eyes: last.eyes ?? 0,
+      wink: last.wink ?? 0,
+      done: true,
+    };
   let i = 0;
   while (i < frames.length - 1 && frames[i + 1]!.at <= t) i++;
   const a = frames[i]!;
@@ -55,7 +64,13 @@ export function sampleScenario(s: Scenario, t: number): ScenarioSample {
     return next && next.pose === h.pose ? lerpHand(h, next, k) : { ...h };
   });
   // Eyes snap (a blink is not a slow fade).
-  return { hands, jaw: lerp(a.jaw ?? 0, b.jaw ?? a.jaw ?? 0, k), eyes: a.eyes ?? 0, done: false };
+  return {
+    hands,
+    jaw: lerp(a.jaw ?? 0, b.jaw ?? a.jaw ?? 0, k),
+    eyes: a.eyes ?? 0,
+    wink: a.wink ?? 0,
+    done: false,
+  };
 }
 
 /** Plays one scenario at a time (keys 1–0 and K in debug/sim mode). */

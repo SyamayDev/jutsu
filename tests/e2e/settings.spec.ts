@@ -160,11 +160,11 @@ test.describe('Settings have real effects', () => {
 
     // Sensitivity multiplies every hold time (0.7 / 1 / 1.4).
     await choice(sheet, 'sensitivity', 'relaxed').click();
-    await effect(page, 'holdCross').toBeCloseTo(175, 3);
+    await effect(page, 'holdCross').toBeCloseTo(140, 3);
     await choice(sheet, 'sensitivity', 'strict').click();
-    await effect(page, 'holdCross').toBeCloseTo(350, 3);
+    await effect(page, 'holdCross').toBeCloseTo(280, 3);
     await choice(sheet, 'sensitivity', 'normal').click();
-    await effect(page, 'holdCross').toBeCloseTo(250, 3);
+    await effect(page, 'holdCross').toBeCloseTo(200, 3);
 
     // Hand skeleton overlay.
     await setSwitch(sheet, 'showSkeleton', true);

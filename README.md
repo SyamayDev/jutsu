@@ -31,7 +31,7 @@
 **忍術 Ninjutsu** turns your webcam into a ninja training ground. Hold up your hands, form the signs, and the jutsu
 appears on top of the live video, tracking your hands in real time. It is an advanced remake of
 [rasenshuriken.vercel.app](https://rasenshuriken.vercel.app/): every original feature is rebuilt, then extended to
-**13 jutsu plus a clone combo**, two languages, a mastery scroll, a timed exam, photo and video capture, and a full
+**17 jutsu plus a clone combo**, two languages, a mastery scroll, a timed exam, photo and video capture, and a full
 settings panel.
 
 - **100 % on-device.** Hand, body and face tracking run in your browser with MediaPipe (WebAssembly + WebGL). No
@@ -57,7 +57,8 @@ settings panel.
 ## The jutsu
 
 Right and left always mean **your real hands**. With the mirror on (the default for front cameras), your right hand
-appears on the right side of the screen, like looking in a mirror.
+appears on the right side of the screen, like looking in a mirror. The app tells your hands apart by where they are
+relative to your face and body and follows each hand as it moves, so raise each hand on its own side.
 
 <table>
 <tr>
@@ -110,8 +111,8 @@ touching (Ram 未). You swap with a wooden log and vanish for 5 s.
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-odama.jpg" alt="A large Rasengan held between two palms" />
 <b>8 · 大玉螺旋丸</b> <sub>Ōdama Rasengan</sub><br />
-Hold both open palms <b>facing each other</b> as if holding a ball. The ball follows the distance between your
-hands.
+Raise both hands together with the palms <b>facing each other</b> (turned sideways, not toward the camera), as if
+holding a ball. The ball follows the distance between your hands.
 </td>
 </tr>
 <tr>
@@ -138,8 +139,8 @@ for the <b>Mangekyō Sharingan</b> (万華鏡写輪眼).
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-shinraTensei.jpg" alt="A shockwave ring sweeping across the room" />
 <b>12 · 神羅天征</b> <sub>Shinra Tensei</sub><br />
-<b>Push both open palms toward the camera</b>, shoulder-width apart. A shockwave sweeps across the screen, bending
-everything it passes.
+Show <b>both open palms to the camera at shoulder level</b>, then <b>push them forward</b>. Your eyes turn into the
+Rinnegan and a shockwave sweeps across the screen, bending everything it passes.
 </td>
 </tr>
 <tr>
@@ -156,6 +157,34 @@ The Sharingan's second stage: eyes closed for 2 s or more before opening (or whi
 </td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-amaterasu.jpg" alt="Black flames rising along the bottom of the screen" />
+<b>14 · 天照</b> <sub>Amaterasu</sub><br />
+With the <b>Mangekyō</b> on, <b>wink one eye</b> and hold it for a moment: black flames that cannot be put out erupt
+along the bottom of the screen and climb its sides.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-susanoo.jpg" alt="A violet aura and a giant glowing ribcage around the user" />
+<b>15 · 須佐能乎</b> <sub>Susanoo</sub><br />
+With the <b>Mangekyō</b> on, make <b>two fists close together</b>: a violet flame aura and a giant ethereal ribcage
+rise around you. One hand jutsu can run inside it.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-kirin.jpg" alt="A colossal lightning bolt striking from storm clouds" />
+<b>16 · 麒麟</b> <sub>Kirin</sub><br />
+Form <b>Chidori</b>, then <b>raise your left hand above your head</b> and hold it: storm clouds darken the scene and a
+colossal bolt strikes down in front of you.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-hachimon.jpg" alt="A green aura and steam pouring off the user" />
+<b>17 · 八門遁甲</b> <sub>Hachimon Tonkō</sub><br />
+<b>Thumbs up</b> with either hand for half a second: the Eight Gates burst open — a green aura, reddened skin and
+steam pouring off your body.
+</td>
+</tr>
+<tr>
 <td colspan="2" valign="top">
 <img src="docs/images/jutsu-combo.jpg" alt="Two clones copying the user's Rasenshuriken" width="50%" align="right" />
 <b>K · 影分身・連携</b> <sub>Clone combo</sub><br />
@@ -167,10 +196,11 @@ Every clone copies it, a beat later, from its own position.
 </table>
 
 > [!TIP]
-> **One jutsu at a time.** While a jutsu runs, other signs wait until it ends (Chakra Mode, lingering clones and the
-> Sharingan let one hand jutsu join them). Light your hands evenly, keep both hands and your upper body in frame
-> (about an arm's length from the camera), and hold each sign calmly for a beat — a sign that is held keeps its jutsu
-> alive even if tracking wobbles. Katon and the Sharingan need your face in view.
+> **One jutsu at a time.** While a jutsu runs, other signs wait until it ends (Chakra Mode, Susanoo, the Eight
+> Gates, lingering clones and the Sharingan let one hand jutsu join them). Light your hands evenly, keep both hands and
+> your upper body in frame (about an arm's length from the camera), and hold each sign calmly for a beat — a sign that
+> is held keeps its jutsu alive even if tracking wobbles. Katon, the Sharingan, Amaterasu and Susanoo need your face in
+> view.
 
 ## More demos
 
@@ -188,6 +218,14 @@ Every clone copies it, a beat later, from its own position.
 <td width="50%"><img src="docs/images/demo-kamui.gif" alt="Kamui vortex at a fingertip" /></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/images/demo-kirin.gif" alt="Kirin lightning strike from storm clouds" /></td>
+<td width="50%"><img src="docs/images/demo-susanoo.gif" alt="Susanoo ribcage and violet aura" /></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/demo-amaterasu.gif" alt="Amaterasu black flames" /></td>
+<td width="50%"><img src="docs/images/demo-hachimon.gif" alt="Eight Gates aura and steam" /></td>
+</tr>
+<tr>
 <td colspan="2" align="center"><img src="docs/images/demo-chidori.gif" width="50%" alt="Chidori Eisō lightning spear" /></td>
 </tr>
 </table>
@@ -196,7 +234,7 @@ Every clone copies it, a beat later, from its own position.
 
 | | |
 |---|---|
-| 📜 **Jutsu Scroll** | All 13 jutsu and the combo with kanji, romaji, name, gesture and an illustration. Cast a jutsu 3 times to master it; track your progress toward 13/13. |
+| 📜 **Jutsu Scroll** | All 17 jutsu and the combo with kanji, romaji, name, gesture and an illustration. Cast a jutsu 3 times to master it; track your progress toward 17/17. |
 | ⏱️ **Chūnin Exam** | Five random jutsu against the clock. Ranked S (< 25 s), A (< 40 s), B (< 60 s) or C, with your best time saved. |
 | 🎓 **First-run tutorial** | Right palm → left palm → cross seal → open the Scroll. Each step advances the moment the jutsu fires. |
 | 📸 **Photo & video** | One-tap PNG with a small 忍術 watermark, or record up to 30 s of video with sound. On phones, the share sheet opens. |
@@ -259,7 +297,7 @@ You do not need a camera (or a person) to see every jutsu:
 
 | URL | What you get |
 |---|---|
-| `/?sim=1` | A synthetic room, body, hands and face (instead of the camera and the MediaPipe models) drive the real gesture engine and renderer. Keys **1–0** cast jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **K** the combo. |
+| `/?sim=1` | A synthetic room, body, hands and face (instead of the camera and the MediaPipe models) drive the real gesture engine and renderer. Keys **1–0** cast jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **T** Amaterasu, **U** Susanoo, **I** Kirin, **G** Hachimon, **K** the combo. |
 | `/?sim=1&debug=0` | The same, without the debug panel (clean screenshots). |
 | `/?debug=1` (or tap the 忍 logo 5 times) | Skeleton overlay, pose and side labels, palm normals, finger bends, FPS, frame time, per-model inference time, every jutsu's state, and a **landmark recorder** that downloads JSON fixtures for regression tests. |
 

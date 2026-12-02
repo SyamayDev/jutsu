@@ -358,6 +358,56 @@ hilang-muncul walau segel masih ditahan, Rasengan tidak pas di atas telapak; lal
 58. **Mangekyō adalah tahap kedua Sharingan**, bukan entri terpisah di Gulungan (punya judul sendiri 万華鏡写輪眼).
 59. Jumlah jutsu kini 13 (+ kombo); teks "10" di UI dibuat dinamis.
 
+## Pembaruan kedua setelah uji kamera asli (1 Des 2026)
+
+Umpan balik Aril: tangan kanan kadang terbaca kiri lalu kanan lagi (tutorial ikut gagal), Shinra Tensei cukup "dua telapak
+sejajar bahu lalu dorong", Kage Bunshin susah terdeteksi, Ōdama malah jadi Chidori/Rasengan, klon Tajū tidak bertambah walau
+judulnya muncul, dan minta lebih banyak variasi jutsu.
+
+- [x] **Kanan/kiri** (`gestures/handIdentity.ts`): setiap tangan dilacak sebagai *track* (posisi + kecepatan) dan menyimpan
+      keyakinan sisi yang dijumlahkan dari waktu ke waktu: posisi terhadap tengah badan (wajah → mask → tengah layar, bukti
+      terkuat dan penentu saat tangan baru muncul), posisi relatif dua tangan, dan label MediaPipe (lemah). Sisi yang sudah
+      mantap hanya berbalik setelah bukti berlawanan yang konsisten; dua tangan tidak pernah berbagi sisi; filter One Euro
+      direset saat pemilik sisi berganti. Normal telapak (arah bola Rasengan, Shinra, Ōdama) ikut benar karena memakai sisi
+      ini. 11 unit test baru (label berkedip, label salah sejak awal, dua tangan label sama, tangan bersilangan di tengah,
+      kamera belakang, tanpa acuan badan).
+- [x] **Shinra Tensei**: segel "telapak terlihat" (kedua telapak terbuka menghadap kamera, sejajar, terpisah 1,2–8 S) →
+      HUD "Dorong ke depan!" → dorongan (kedua tangan membesar ≥ 8 %, rata-rata ≥ 15 % dalam 0,6 dtk) → gelombang kejut.
+      Mata berubah **Rinnegan** selama Shinra (bila wajah terlihat).
+- [x] **Ōdama vs Shinra vs Rasengan/Chidori**: arah telapak dibagi tegas di 50° (ke samping = Ōdama, ke kamera = Shinra),
+      memakai |n.x|/|n.z| sehingga tidak bergantung tanda normal; dua telapak terbuka tidak pernah memulai Rasengan/Chidori.
+- [x] **Kage Bunshin**: tangan yang separuh tertutup tetap dihitung dua jari (`twoLike`), sudut 45°–135°, toleransi
+      silang 0,45 S, tahan 200 ms; segel yang sudah tertahan bertahan saat jari saling menutupi (`keepsCross`); ambang
+      HandLandmarker diturunkan (deteksi 0,5, presence/tracking 0,4).
+- [x] **Tajū**: klon bertambah per gelombang 0,3 dtk segera setelah Tajū aktif (tidak perlu terus menahan) sampai batas
+      tier; batas tier dinaikkan 2/4/8 → **4/6/8** (di tier Rendah dulu Tajū = 2 klon, sama dengan Kage Bunshin — inilah
+      penyebab "tidak bertambah"); tata letak klon dibagi rata ke ruang yang ada.
+- [x] **Tutorial**: teks langkah dibuat eksplisit ("angkat tangan kanan di samping wajah", "turunkan tangan kanan, lalu
+      angkat telapak kiri", "silangkan membentuk +").
+- [x] **4 jutsu baru** (pemicu yang tidak bisa tertukar dengan gestur lain): **Amaterasu** 天照 (saat Mangekyō: kedip satu
+      mata → api hitam), **Susanoo** 須佐能乎 (saat Mangekyō: dua kepalan → aura ungu + tulang rusuk), **Kirin** 麒麟 (Chidori
+      diangkat ke atas kepala → awan badai + petir dari langit ke tanah), **Hachimon Tonkō** 八門遁甲 (acungkan jempol → aura
+      hijau, kulit memerah, uap). Aura kompositor kini punya gaya warna (emas/ungu/hijau). Suara baru disintesis (guntur,
+      gerbang, Susanoo, Amaterasu). Simulator: tombol T, U, I, G.
+- [x] Pemeriksaan screenshot: Amaterasu awalnya tampak seperti kabut merah muda (tepi terlalu terang) → inti hitam dipertebal,
+      tepi diredupkan; Kirin awalnya pucat dan petirnya jadi tiang putih → kilat layar 0,6 → 0,22, petir ditipiskan dan dibuat
+      menyambar dari langit ke tanah di depan pengguna.
+- [x] Verifikasi: lihat jumlah tes di laporan chat (unit + E2E + uji stres).
+
+### Keputusan (lanjutan)
+
+60. **Sisi tangan tidak lagi diambil per frame dari label MediaPipe**, tetapi dari pelacak identitas (posisi terhadap badan +
+    riwayat). Asumsinya: pengguna mengangkat tangan kanan di sisi kanan badannya. Tangan yang sengaja disilangkan jauh ke sisi
+    lain badan bisa terbaca sesuai posisinya; pengaturan "Tukar tangan" tetap ada.
+61. **Shinra Tensei butuh dorongan**, bukan hanya telapak yang ditahan (permintaan Aril). Menahan telapak saja = siap, tanpa
+    gelombang.
+62. **Batas klon per tier 4/6/8** (spesifikasi 9.6: 2/4/8), agar Tajū selalu terlihat berlipat di semua tier.
+63. **Ōdama dan Shinra dibedakan oleh sudut telapak (50°)**, bukan arah tanda normal, karena tanda normal bergantung pada
+    sisi tangan.
+64. **Jutsu baru memakai pemicu yang tidak menambah pose tangan yang bisa tertukar**: dua bergantung pada Mangekyō (kedip satu
+    mata, dua kepalan), satu kelanjutan Chidori (diangkat), satu pose yang sangat khas (jempol ke atas). Jumlah jutsu kini 17
+    (+ kombo).
+
 ---
 
 ## Laporan akhir

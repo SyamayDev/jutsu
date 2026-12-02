@@ -5,7 +5,7 @@ import type { FlashController, ShakeController } from '../fx/screenFx';
 import type { Smoke } from '../fx/Smoke';
 import type { GestureFrame, JutsuView } from '../gestures/GestureEngine';
 import type { TrackedHand, Vec2 } from '../gestures/types';
-import type { LightDraw } from '../render/CompositePass';
+import type { AuraStyle, LightDraw } from '../render/CompositePass';
 import type { CoverMap } from '../render/coords';
 import type { PersonMask } from '../render/PersonMask';
 import type { TierConfig } from '../render/quality';
@@ -38,6 +38,8 @@ export interface FxContext {
   vibrate(pattern: number | number[]): void;
   /** The user's hands as they were `delayMs` ago (clone copies). */
   handsAt(delayMs: number): { left: TrackedHand | null; right: TrackedHand | null } | null;
+  /** Requests the silhouette aura this frame; the strongest request wins. */
+  aura(level: number, style: AuraStyle): void;
 }
 
 export interface JutsuEffect {

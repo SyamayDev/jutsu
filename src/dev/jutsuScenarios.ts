@@ -123,12 +123,56 @@ export const JUTSU_SCENARIOS: readonly Scenario[] = [
     ],
     300,
   ),
-  scenario('p', 'shinraTensei', hold(0, 1000, sealHands('push', { cy: 0.46 }))),
+  // Shinra Tensei: both palms shown at shoulder level, then pushed toward the camera (they grow).
+  scenario('p', 'shinraTensei', [
+    { at: 0, hands: sealHands('push', { cy: 0.46, size: 0.26 }) },
+    { at: 650, hands: sealHands('push', { cy: 0.46, size: 0.26 }) },
+    { at: 900, hands: sealHands('push', { cy: 0.46, size: 0.33 }) },
+    { at: 1500, hands: sealHands('push', { cy: 0.46, size: 0.33 }) },
+  ]),
   scenario('v', 'kamui', [
     { at: 0, hands: [R('point', { roll: -8, y: 0.44 })] },
     { at: 1400, hands: [R('point', { roll: -14, y: 0.42, x: 0.64 })] },
     { at: 2800, hands: [R('point', { roll: -8, y: 0.44 })] },
   ]),
+  // Amaterasu: the Mangekyō first (eyes closed 2.5 s), then a wink.
+  scenario(
+    't',
+    'amaterasu',
+    [
+      { at: 0, hands: [], eyes: 1 },
+      { at: 2500, hands: [], eyes: 1 },
+      { at: 2501, hands: [] },
+      { at: 3000, hands: [] },
+      { at: 3001, hands: [], wink: 1 },
+      { at: 3700, hands: [], wink: 1 },
+      { at: 3701, hands: [] },
+      { at: 4000, hands: [] },
+    ],
+    300,
+  ),
+  // Susanoo: the Mangekyō first, then two fists.
+  scenario(
+    'u',
+    'susanoo',
+    [
+      { at: 0, hands: [], eyes: 1 },
+      { at: 2500, hands: [], eyes: 1 },
+      { at: 2501, hands: [] },
+      { at: 2800, hands: [] },
+      ...hold(2801, 4300, sealHands('fists', { cy: 0.55 })),
+    ],
+    400,
+  ),
+  // Kirin: Chidori in the left hand, then raised above the head.
+  scenario('i', 'kirin', [
+    { at: 0, hands: [L('open')] },
+    { at: 1000, hands: [L('open')] },
+    { at: 1500, hands: [L('open', { x: 0.3, y: 0.17 })] },
+    { at: 2700, hands: [L('open', { x: 0.3, y: 0.17 })] },
+  ]),
+  // Hachimon Tonkō: a thumbs up.
+  scenario('g', 'hachimon', hold(0, 1300, [R('fist', { thumb: 'open', roll: 38, y: 0.44 })])),
   scenario(
     'k',
     'combo',

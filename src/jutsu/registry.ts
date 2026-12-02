@@ -6,7 +6,7 @@ import { Smoke } from '../fx/Smoke';
 import { GESTURE } from '../gestures/config';
 import type { EngineJutsuId, GestureEvent, GestureFrame } from '../gestures/GestureEngine';
 import type { BackgroundPlate } from '../render/BackgroundPlate';
-import type { LightDraw } from '../render/CompositePass';
+import { GOLD_AURA, type AuraStyle, type LightDraw } from '../render/CompositePass';
 import type { CoverMap } from '../render/coords';
 import type { FrameHistory } from '../render/FrameHistory';
 import type { PersonMask } from '../render/PersonMask';
@@ -15,13 +15,16 @@ import type { Renderer } from '../render/Renderer';
 import type { Hud } from '../ui/hud';
 import type { TitleOverlay } from '../ui/titleOverlay';
 import type { TrackedHand } from '../gestures/types';
+import { Amaterasu } from './Amaterasu';
 import { ChakraMode } from './ChakraMode';
 import { Chidori } from './Chidori';
 import { ChidoriEiso } from './ChidoriEiso';
 import type { FxContext, JutsuEffect } from './Jutsu';
 import { CloneCombo } from './CloneCombo';
 import { CloneLayer } from './KageBunshin';
+import { Hachimon } from './Hachimon';
 import { Katon } from './Katon';
+import { Kirin } from './Kirin';
 import { Kawarimi } from './Kawarimi';
 import type { ScrollId, TitleId } from './meta';
 import { Odama } from './Odama';
@@ -29,6 +32,7 @@ import { Kamui } from './Kamui';
 import { Rasenshuriken } from './Rasenshuriken';
 import { Sharingan } from './Sharingan';
 import { ShinraTensei } from './ShinraTensei';
+import { Susanoo } from './Susanoo';
 import { Throw } from './Throw';
 
 /** Live `prefers-reduced-motion` query: `matches` follows OS changes without a listener. */
@@ -76,6 +80,10 @@ const TITLE_ON_ACTIVATE: ReadonlySet<EngineJutsuId> = new Set([
   'throw',
   'shinraTensei',
   'kamui',
+  'amaterasu',
+  'susanoo',
+  'kirin',
+  'hachimon',
   'combo',
 ]);
 
@@ -102,6 +110,14 @@ export class JutsuManager {
     if (this.vibrationOn) this.deps.audio.vibrate(pattern);
   };
   private readonly handsAt = (delayMs: number) => this.deps.handsAt(this.nowMs, delayMs);
+  private auraLevel = 0;
+  private auraStyle: AuraStyle = GOLD_AURA;
+  private readonly requestAura = (level: number, style: AuraStyle) => {
+    if (level > this.auraLevel) {
+      this.auraLevel = level;
+      this.auraStyle = style;
+    }
+  };
 
   constructor(private readonly deps: ManagerDeps) {
     const r = deps.renderer;
@@ -123,6 +139,10 @@ export class JutsuManager {
       new Sharingan(this.scene),
       new ShinraTensei(this.scene, r.composite),
       new Kamui(this.scene, r.composite),
+      new Amaterasu(this.scene),
+      new Susanoo(this.scene),
+      new Kirin(this.scene),
+      new Hachimon(this.scene),
     ];
   }
 
@@ -167,9 +187,12 @@ export class JutsuManager {
     ctx.title = this.requestTitle;
     ctx.vibrate = this.doVibrate;
     ctx.handsAt = this.handsAt;
+    ctx.aura = this.requestAura;
     this.ctx = ctx;
+    this.auraLevel = 0;
 
     for (const e of this.effects) e.update(ctx);
+    r.composite.setAura(this.auraLevel, this.auraStyle);
     this.smoke.update(dt);
     // Keep running titles fresh so a jutsu held for a while does not re-announce itself.
     for (const id of [
@@ -182,6 +205,9 @@ export class JutsuManager {
       'chakra',
       'kamui',
       'sharingan',
+      'susanoo',
+      'hachimon',
+      'amaterasu',
     ] as const) {
       if (frame.jutsu[id].phase === 'active') this.deps.titles.touch(id, now);
     }

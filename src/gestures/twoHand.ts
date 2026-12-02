@@ -8,6 +8,8 @@ export interface SealHand {
   palmCenter: Vec2;
   palmNormal: Vec3;
   scale: number;
+  /** Degrees per finger (thumb..pinky); lets the cross accept a two-finger hand the model half-hides. */
+  fingerBend?: readonly number[];
 }
 
 export const SEAL_ORDER: readonly SealKey[] = ['ram', 'tiger', 'cross', 'fists', 'ball', 'push'];
@@ -74,19 +76,47 @@ export function segmentApproach(p1: Vec2, p2: Vec2, q1: Vec2, q2: Vec2): { d: nu
 }
 
 /**
- * Cross (Kage Bunshin): both "two", fingers at 55°–125°, the two-finger
- * segments cross (tolerance 0.25 S). A crossing means the fingers overlap
- * along their length, not just tip to tip (that is the Ram tower).
+ * Two raised fingers, also when the other hand hides part of this one: the
+ * stable pose is "two", or index and middle are straight-ish and the ring or
+ * pinky finger is bent (an open hand has neither bent).
+ */
+export function twoLike(h: SealHand): boolean {
+  if (h.pose === 'two') return true;
+  const b = h.fingerBend;
+  if (!b || h.pose === 'open' || h.pose === 'fist') return false;
+  return b[1]! <= 75 && b[2]! <= 75 && Math.max(b[3]!, b[4]!) >= 55;
+}
+
+/**
+ * Cross (Kage Bunshin): two raised fingers on both hands (twoLike: crossed
+ * fingers hide each other), at 45°–135°, the two-finger segments cross
+ * (tolerance 0.45 S). A crossing means the fingers overlap along their
+ * length, not just tip to tip (that is the Ram tower).
  */
 export function isCross(l: SealHand, r: SealHand, S: number): boolean {
-  if (l.pose !== 'two' || r.pose !== 'two') return false;
+  if (!twoLike(l) || !twoLike(r)) return false;
   const a = fingerSegment(l);
   const b = fingerSegment(r);
   const ang = angleDeg2(a.f, b.f);
-  if (ang < 55 || ang > 125) return false;
+  if (ang < 45 || ang > 135) return false;
   const ap = segmentApproach(a.base, a.tip, b.base, b.tip);
-  if (ap.d > 0.25 * S) return false;
-  return Math.min(ap.s, ap.t) < 0.75;
+  if (ap.d > 0.45 * S) return false;
+  return Math.min(ap.s, ap.t) < 0.8;
+}
+
+/**
+ * A cross that is already held survives looser conditions (the fingers hide
+ * each other and the model loses them for a moment): the hands stay together,
+ * at least one still shows two fingers, and the fingers still cross loosely.
+ */
+export function keepsCross(l: SealHand, r: SealHand, S: number): boolean {
+  if (!twoLike(l) && !twoLike(r)) return false;
+  if (l.pose === 'open' || r.pose === 'open') return false;
+  if (dist(l.palmCenter, r.palmCenter) > 3 * S) return false;
+  const a = fingerSegment(l);
+  const b = fingerSegment(r);
+  const ang = angleDeg2(a.f, b.f);
+  return (ang >= 30 && ang <= 150) || segmentApproach(a.base, a.tip, b.base, b.tip).d < 0.8 * S;
 }
 
 /** Ram 未 (Kawarimi): tips touch, wrists apart, fingers at 20°–110°, both pointing up. */
@@ -122,28 +152,37 @@ export function isFists(l: SealHand, r: SealHand, S: number): boolean {
   return dist(l.screen[9]!, r.screen[9]!) < 2 * S;
 }
 
-/** Ball (Ōdama): open palms facing each other, 0.9–3.2 S apart, roughly level. */
+/**
+ * Palm orientation split shared by the ball and the push, so the two can never
+ * both hold: tan(50°) — a palm turned more than 50° away from the camera faces
+ * sideways. Only |x| and |z| are used: the sign of a normal depends on the
+ * hand's chirality, which a mislabelled hand would get wrong.
+ */
+const SIDEWAYS = Math.tan((50 * Math.PI) / 180);
+const sideways = (n: Vec3) => Math.abs(n.x) > 0.45 && Math.abs(n.x) > SIDEWAYS * Math.abs(n.z);
+const frontal = (n: Vec3) => Math.abs(n.z) > 0.45 && Math.abs(n.x) <= SIDEWAYS * Math.abs(n.z);
+
+/** Ball (Ōdama): open palms turned toward each other (sideways), 0.8–3.4 S apart, roughly level. */
 export function isBall(l: SealHand, r: SealHand, S: number): boolean {
   if (l.pose !== 'open' || r.pose !== 'open') return false;
   const d = dist(l.palmCenter, r.palmCenter);
-  if (d < 0.9 * S || d > 3.2 * S) return false;
-  if (Math.abs(l.palmCenter.y - r.palmCenter.y) >= 0.9 * S) return false;
-  // Each normal must point (in x) toward the other hand.
-  const towardR = Math.sign(r.palmCenter.x - l.palmCenter.x) || 1;
-  return l.palmNormal.x * towardR > 0.55 && r.palmNormal.x * -towardR > 0.55;
+  if (d < 0.8 * S || d > 3.4 * S) return false;
+  if (Math.abs(l.palmCenter.y - r.palmCenter.y) >= 1.2 * S) return false;
+  return sideways(l.palmNormal) && sideways(r.palmNormal);
 }
 
 /**
- * Push (Shinra Tensei): both open palms toward the camera (normal z < −0.6,
- * |x| < 0.5 — the opposite of Ōdama), 1–7 S apart, roughly level.
+ * Palms shown (Shinra Tensei, before the push): both open palms toward the
+ * camera, side by side at about the same height (shoulder level), 1.2–8 S
+ * apart — the opposite of Ōdama's sideways palms.
  */
 export function isPush(l: SealHand, r: SealHand, S: number): boolean {
   if (l.pose !== 'open' || r.pose !== 'open') return false;
   const d = dist(l.palmCenter, r.palmCenter);
-  if (d < 1 * S || d > 7 * S) return false;
-  if (Math.abs(l.palmCenter.y - r.palmCenter.y) >= 1.5 * S) return false;
-  const facing = (n: Vec3) => n.z < -0.6 && Math.abs(n.x) < 0.5;
-  return facing(l.palmNormal) && facing(r.palmNormal);
+  if (d < 1.2 * S || d > 8 * S) return false;
+  if (Math.abs(l.palmCenter.y - r.palmCenter.y) >= 1.3 * S) return false;
+  // Both palms (or both backs) toward the camera.
+  return frontal(l.palmNormal) && frontal(r.palmNormal) && l.palmNormal.z * r.palmNormal.z > 0;
 }
 
 export type SealSet = Record<SealKey, boolean>;

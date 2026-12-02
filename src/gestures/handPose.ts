@@ -44,6 +44,27 @@ export function thumbStraight(w: readonly Vec3[], thumbBend: number): boolean {
   return thumbBend < THUMB.maxBend && len(sub(w[4]!, w[5]!)) > THUMB.minReach * palmWidth;
 }
 
+/**
+ * Thumbs up: the thumb is straight (thumbStraight), points up on screen
+ * (within ~40° of vertical) and its tip is above the knuckles. Combined with
+ * a fist by the caller.
+ */
+export function isThumbUp(
+  screen: readonly Vec2[],
+  world: readonly Vec3[],
+  bends: Bends,
+  scale: number,
+): boolean {
+  if (!thumbStraight(world, bends[0])) return false;
+  const a = screen[2]!;
+  const b = screen[4]!;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.3 * scale || dy > -0.75 * len) return false;
+  return b.y < Math.min(screen[5]!.y, screen[9]!.y) - 0.2 * scale;
+}
+
 /** Fingers (index..pinky) that must be straight for each pose; the others must be curled. */
 const STRAIGHT: Record<Exclude<HandPose, 'unknown'>, readonly boolean[]> = {
   open: [true, true, true, true],

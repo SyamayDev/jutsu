@@ -79,6 +79,20 @@ const CASES: Case[] = [
   { num: '11m', key: 'm', id: 'sharingan', shot: 700 },
   { num: '12', key: 'p', id: 'shinraTensei', shot: 450 },
   { num: '13', key: 'v', id: 'kamui', shot: 900 },
+  { num: '14', key: 't', id: 'amaterasu', shot: 1400 },
+  {
+    num: '15',
+    key: 'u',
+    id: 'susanoo',
+    shot: 1500,
+    finish: async (page) => {
+      // Two fists again end the mode early.
+      await page.waitForTimeout(800);
+      await api(page).play('0');
+    },
+  },
+  { num: '16', key: 'i', id: 'kirin', shot: 900 },
+  { num: '17', key: 'g', id: 'hachimon', shot: 1600 },
   { num: 'K', key: 'k', id: 'combo', shot: 1200 },
 ];
 

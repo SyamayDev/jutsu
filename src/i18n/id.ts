@@ -50,7 +50,7 @@ export const id = {
   'help.tip.slow':
     'Bentuk segel dengan tenang lalu tahan sebentar; cincin progres menunjukkan kapan segel terbaca.',
   'help.tip.one': 'Satu jutsu dalam satu waktu: selesaikan atau turunkan tangan sebelum jutsu berikutnya.',
-  'help.tip.face': 'Katon dan Sharingan butuh wajahmu terlihat jelas di kamera.',
+  'help.tip.face': 'Katon, Sharingan, Amaterasu, dan Susanoo butuh wajahmu terlihat jelas di kamera.',
   'help.privacyTitle': 'Privasi',
   'help.creditsTitle': 'Kredit',
   'help.debug': 'Ketuk logo 忍 lima kali untuk membuka panel debug.',
@@ -128,9 +128,9 @@ export const id = {
   'exam.passed': 'Lulus!',
 
   'tutorial.label': 'Tutorial',
-  'tutorial.step1': 'Tunjukkan telapak kananmu ke kamera',
-  'tutorial.step2': 'Sekarang telapak kirimu',
-  'tutorial.step3': 'Silangkan dua jari di kedua tangan',
+  'tutorial.step1': 'Angkat tangan kananmu di samping wajah, telapak terbuka menghadap kamera',
+  'tutorial.step2': 'Turunkan tangan kanan, lalu angkat telapak kirimu',
+  'tutorial.step3': 'Angkat dua jari di kedua tangan, lalu silangkan membentuk tanda +',
   'tutorial.step4': 'Buka Gulungan untuk jutsu lainnya',
   'tutorial.progress': 'Langkah {n} dari 4',
   'tutorial.skip': 'Lewati',
@@ -146,6 +146,7 @@ export const id = {
   'hud.pose.unknown': '…',
   'hud.pose.none': 'tidak terlihat',
   'hud.openMouth': 'Buka mulutmu!',
+  'hud.pushForward': 'Dorong ke depan!',
   'hud.noFace': 'Wajah tidak terlihat — hadapkan wajahmu ke kamera',
   'hud.seal.cross': 'Segel silang',
   'hud.seal.ram': 'Segel Ram 未',
@@ -222,14 +223,15 @@ export const id = {
   'jutsu.taju.name': 'Jurus Seribu Bayangan',
   'jutsu.taju.short': 'Tahan segel silang 2,5 detik',
   'jutsu.taju.gesture':
-    'Tahan segel silang selama 2,5 detik. Klon terus bertambah dan tetap ada beberapa saat setelah segel dilepas.',
+    'Tahan segel silang selama 2,5 detik: klon langsung berlipat ganda dan tetap ada beberapa saat setelah segel dilepas.',
   'jutsu.kawarimi.name': 'Jurus Pengganti Tubuh',
   'jutsu.kawarimi.short': 'Rapatkan dua jari kedua tangan',
   'jutsu.kawarimi.gesture':
     'Angkat dua jari di kedua tangan lalu rapatkan ke atas — berdampingan (segel Tiger) atau ujungnya bersentuhan (segel Ram). Kamu tertukar dengan balok kayu dan menghilang sejenak.',
   'jutsu.odama.name': 'Rasengan Bola Raksasa',
   'jutsu.odama.short': 'Kedua telapak saling berhadapan',
-  'jutsu.odama.gesture': 'Hadapkan kedua telapak terbuka satu sama lain, seperti sedang memegang bola besar.',
+  'jutsu.odama.gesture':
+    'Angkat kedua tangan bersamaan dan hadapkan telapaknya satu sama lain (miring ke samping, bukan ke kamera), seperti sedang memegang bola besar.',
   'jutsu.katon.name': 'Elemen Api: Bola Api Raksasa',
   'jutsu.katon.short': 'Dua jari kanan, lalu buka mulut',
   'jutsu.katon.gesture':
@@ -243,13 +245,29 @@ export const id = {
     'Pejamkan kedua mata sekitar 1 detik, lalu buka: matamu berubah menjadi Sharingan. Pejamkan 2 detik atau lebih untuk Mangekyō Sharingan.',
   'jutsu.mangekyo.name': 'Mata Roda Penyalin Kaleidoskop',
   'jutsu.shinraTensei.name': 'Dorongan Dewa',
-  'jutsu.shinraTensei.short': 'Dorong kedua telapak ke kamera',
+  'jutsu.shinraTensei.short': 'Dua telapak sejajar bahu, lalu dorong',
   'jutsu.shinraTensei.gesture':
-    'Buka kedua telapak tangan menghadap kamera, selebar bahu, seperti mendorong layar. Gelombang kejut menghempas sekelilingmu.',
+    'Tunjukkan kedua telapak terbuka ke kamera, sejajar bahu, lalu dorong ke depan. Matamu berubah menjadi Rinnegan dan gelombang kejut menghempas sekelilingmu.',
   'jutsu.kamui.name': 'Kekuatan Dewa',
   'jutsu.kamui.short': 'Tunjuk dengan tangan kanan',
   'jutsu.kamui.gesture':
     'Tunjuk dengan telunjuk kanan, jari lainnya ditekuk: pusaran dimensi muncul di ujung jarimu dan menyedot sekitarnya.',
+  'jutsu.amaterasu.name': 'Api Hitam Langit',
+  'jutsu.amaterasu.short': 'Saat Mangekyō: kedipkan satu mata',
+  'jutsu.amaterasu.gesture':
+    'Aktifkan Mangekyō Sharingan dulu (pejamkan mata 2 detik lalu buka), lalu kedipkan satu mata dan tahan sebentar: api hitam yang tak bisa padam menyala dari bawah layar.',
+  'jutsu.susanoo.name': 'Dewa Badai Pemberani',
+  'jutsu.susanoo.short': 'Saat Mangekyō: dua kepalan',
+  'jutsu.susanoo.gesture':
+    'Aktifkan Mangekyō Sharingan dulu, lalu kepalkan kedua tangan dan dekatkan: tulang rusuk raksasa bercahaya ungu muncul melindungimu.',
+  'jutsu.kirin.name': 'Sambaran Petir Kirin',
+  'jutsu.kirin.short': 'Chidori, lalu angkat ke atas kepala',
+  'jutsu.kirin.gesture':
+    'Buat Chidori dengan telapak kiri, lalu angkat tangan kiri ke atas kepala dan tahan: awan badai berkumpul dan petir raksasa menyambar tanganmu.',
+  'jutsu.hachimon.name': 'Formasi Delapan Gerbang',
+  'jutsu.hachimon.short': 'Acungkan jempol',
+  'jutsu.hachimon.gesture':
+    'Kepalkan satu tangan dan acungkan jempol ke atas selama setengah detik: gerbang chakra terbuka — aura hijau dan uap mengepul dari tubuhmu.',
   'jutsu.combo.name': 'Kombo Klon',
   'jutsu.combo.short': 'Jutsu tangan saat klon bertahan',
   'jutsu.combo.gesture':

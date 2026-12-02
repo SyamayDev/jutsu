@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { forDisplay, placeHand, sealHands, type SealKind } from '../../src/dev/seals';
 import type { SynthHandSpec } from '../../src/dev/synthHand';
-import { detectSeals, segmentApproach, type SealSet } from '../../src/gestures/twoHand';
+import { detectSeals, keepsCross, segmentApproach, type SealSet } from '../../src/gestures/twoHand';
 import { observe, pair } from './helpers';
 
 const KINDS: SealKind[] = ['cross', 'ram', 'tiger', 'fists', 'ball', 'push'];
@@ -138,6 +138,66 @@ describe('negative cases trigger no seal', () => {
       { ...t[1]!, x: t[1]!.x + 0.06 },
     ];
     expect(seals(apart).tiger).toBe(false);
+  });
+});
+
+describe('real-camera leniency', () => {
+  it('cross where the hidden hand’s ring finger reads half-bent (pose unknown) still counts', () => {
+    const c = sealHands('cross');
+    // Left hand: ring and pinky only half curled — the classifier says "unknown".
+    const hidden = { ...c[0]!, flex: { ring: 0.35, pinky: 0.35 } };
+    const { l, r } = pair(observe([hidden, c[1]!], 0, { noise: 0 }));
+    expect(l!.pose).toBe('unknown');
+    expect(detectSeals(l, r).cross).toBe(true);
+  });
+
+  it('cross at 50° (an × rather than a +) counts', () => {
+    const c = sealHands('cross');
+    const moved = placeHand(
+      { ...c[0]!, roll: 50 },
+      (p) => ({
+        x: (p[5]!.x + p[9]!.x + p[8]!.x + p[12]!.x) / 4,
+        y: (p[5]!.y + p[9]!.y + p[8]!.y + p[12]!.y) / 4,
+      }),
+      { x: 0.5, y: 0.52 },
+    );
+    expect(onlyTrue(seals([moved, c[1]!]))).toEqual(['cross']);
+  });
+
+  it('a held cross survives one hand losing its two fingers for a moment, not the hands parting', () => {
+    const c = sealHands('cross');
+    const S = (h: { scale: number }[]) => (h[0]!.scale + h[1]!.scale) / 2;
+    const blurred = pair(observe([{ ...c[0]!, flex: { middle: 0.6 } }, c[1]!], 0, { noise: 0 }));
+    expect(detectSeals(blurred.l, blurred.r).cross).toBe(false);
+    expect(keepsCross(blurred.l!, blurred.r!, S([blurred.l!, blurred.r!]))).toBe(true);
+    const apart = pair(observe([{ ...c[0]!, x: c[0]!.x - 0.3 }, c[1]!], 0, { noise: 0 }));
+    expect(keepsCross(apart.l!, apart.r!, S([apart.l!, apart.r!]))).toBe(false);
+  });
+
+  it('Ōdama with the palms only partly turned toward each other (55°) is still the ball', () => {
+    const b = sealHands('ball');
+    const partly = [
+      { ...b[0]!, yaw: -55 },
+      { ...b[1]!, yaw: 55 },
+    ];
+    expect(onlyTrue(seals(partly))).toEqual(['ball']);
+  });
+
+  it('palms shown slightly turned (35°) are the push, not the ball', () => {
+    const p = sealHands('push');
+    const turned = [
+      { ...p[0]!, yaw: -35 },
+      { ...p[1]!, yaw: 35 },
+    ];
+    expect(onlyTrue(seals(turned))).toEqual(['push']);
+  });
+
+  it('ball and push never hold together, whatever the palm angle', () => {
+    for (let yaw = 0; yaw <= 90; yaw += 5) {
+      const b = sealHands('ball').map((h) => ({ ...h, yaw: h.side === 'right' ? yaw : -yaw }));
+      const s = seals(b, true, 0);
+      expect(s.ball && s.push, `yaw ${yaw}`).toBe(false);
+    }
   });
 });
 

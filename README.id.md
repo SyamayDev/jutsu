@@ -31,7 +31,7 @@
 **忍術 Ninjutsu** mengubah webcam-mu menjadi tempat latihan ninja. Angkat tangan, bentuk segelnya, dan jutsu muncul di
 atas video secara langsung, mengikuti gerak tanganmu. Ini versi lanjutan dari
 [rasenshuriken.vercel.app](https://rasenshuriken.vercel.app/): semua fitur aslinya dibuat ulang, lalu ditambah menjadi
-**13 jutsu plus kombo klon**, dua bahasa, gulungan penguasaan, ujian berwaktu, foto dan rekam video, serta panel
+**17 jutsu plus kombo klon**, dua bahasa, gulungan penguasaan, ujian berwaktu, foto dan rekam video, serta panel
 pengaturan lengkap.
 
 - **100 % di perangkatmu.** Pelacakan tangan, tubuh, dan wajah berjalan di browser dengan MediaPipe (WebAssembly +
@@ -57,7 +57,8 @@ pengaturan lengkap.
 ## Daftar jutsu
 
 Kanan dan kiri selalu berarti **tangan aslimu**. Saat mode cermin aktif (bawaan untuk kamera depan), tangan kananmu
-tampil di sisi kanan layar, seperti bercermin.
+tampil di sisi kanan layar, seperti bercermin. Aplikasi membedakan kedua tangan dari posisinya terhadap wajah dan
+badanmu, lalu mengikuti setiap tangan selama bergerak, jadi angkat tiap tangan di sisinya sendiri.
 
 <table>
 <tr>
@@ -110,8 +111,8 @@ Angkat <b>dua jari di kedua tangan lalu rapatkan</b> ke atas — berdampingan (T
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-odama.jpg" alt="Rasengan besar di antara dua telapak" />
 <b>8 · 大玉螺旋丸</b> <sub>Ōdama Rasengan</sub><br />
-Hadapkan kedua telapak terbuka <b>saling berhadapan</b> seperti memegang bola. Ukuran bola mengikuti jarak kedua
-tanganmu.
+Angkat kedua tangan bersamaan dengan telapak <b>saling berhadapan</b> (miring ke samping, bukan ke kamera), seperti
+memegang bola. Ukuran bola mengikuti jarak kedua tanganmu.
 </td>
 </tr>
 <tr>
@@ -138,8 +139,8 @@ untuk <b>Mangekyō Sharingan</b> (万華鏡写輪眼).
 <td width="50%" valign="top">
 <img src="docs/images/jutsu-shinraTensei.jpg" alt="Cincin gelombang kejut menyapu ruangan" />
 <b>12 · 神羅天征</b> <sub>Shinra Tensei</sub><br />
-<b>Dorong kedua telapak terbuka ke arah kamera</b>, selebar bahu. Gelombang kejut menyapu layar dan melengkungkan
-semua yang dilewatinya.
+Tunjukkan <b>kedua telapak terbuka ke kamera sejajar bahu</b>, lalu <b>dorong ke depan</b>. Matamu berubah menjadi
+Rinnegan dan gelombang kejut menyapu layar, melengkungkan semua yang dilewatinya.
 </td>
 </tr>
 <tr>
@@ -156,6 +157,34 @@ Tahap kedua Sharingan: pejamkan mata 2 detik atau lebih sebelum membuka (atau sa
 </td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-amaterasu.jpg" alt="Api hitam menyala di bagian bawah layar" />
+<b>14 · 天照</b> <sub>Amaterasu</sub><br />
+Saat <b>Mangekyō</b> aktif, <b>kedipkan satu mata</b> dan tahan sebentar: api hitam yang tak bisa padam menyala di
+sepanjang bawah layar dan merambat naik di sisinya.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-susanoo.jpg" alt="Aura ungu dan tulang rusuk raksasa bercahaya di sekitar pengguna" />
+<b>15 · 須佐能乎</b> <sub>Susanoo</sub><br />
+Saat <b>Mangekyō</b> aktif, <b>kepalkan kedua tangan dan dekatkan</b>: aura api ungu dan tulang rusuk raksasa
+bercahaya muncul di sekelilingmu. Satu jutsu tangan bisa dipakai di dalamnya.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-kirin.jpg" alt="Petir raksasa menyambar dari awan badai" />
+<b>16 · 麒麟</b> <sub>Kirin</sub><br />
+Buat <b>Chidori</b>, lalu <b>angkat tangan kiri ke atas kepala</b> dan tahan: awan badai menggelapkan layar dan petir
+raksasa menyambar di depanmu.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/jutsu-hachimon.jpg" alt="Aura hijau dan uap mengepul dari tubuh pengguna" />
+<b>17 · 八門遁甲</b> <sub>Hachimon Tonkō</sub><br />
+<b>Acungkan jempol</b> dengan tangan mana pun selama setengah detik: Delapan Gerbang terbuka — aura hijau, kulit
+memerah, dan uap mengepul dari tubuhmu.
+</td>
+</tr>
+<tr>
 <td colspan="2" valign="top">
 <img src="docs/images/jutsu-combo.jpg" alt="Dua klon meniru Rasenshuriken pengguna" width="50%" align="right" />
 <b>K · 影分身・連携</b> <sub>Kombo klon</sub><br />
@@ -168,10 +197,10 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 
 > [!TIP]
 > **Satu jutsu dalam satu waktu.** Selama sebuah jutsu berjalan, segel lain menunggu sampai jutsu itu selesai (Mode
-> Chakra, klon yang bertahan, dan Sharingan boleh ditemani satu jutsu tangan). Pastikan tangan terkena cahaya merata,
+> Chakra, Susanoo, Delapan Gerbang, klon yang bertahan, dan Sharingan boleh ditemani satu jutsu tangan). Pastikan tangan terkena cahaya merata,
 > masukkan kedua tangan dan tubuh bagian atas ke bingkai (sekitar satu lengan dari kamera), lalu bentuk setiap segel
-> dengan tenang dan tahan — selama segel ditahan, jutsunya tetap ada walau pelacakan sedikit goyang. Katon dan
-> Sharingan butuh wajahmu terlihat.
+> dengan tenang dan tahan — selama segel ditahan, jutsunya tetap ada walau pelacakan sedikit goyang. Katon,
+> Sharingan, Amaterasu, dan Susanoo butuh wajahmu terlihat.
 
 ## Demo lainnya
 
@@ -189,6 +218,14 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 <td width="50%"><img src="docs/images/demo-kamui.gif" alt="Pusaran Kamui di ujung jari" /></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/images/demo-kirin.gif" alt="Sambaran petir Kirin dari awan badai" /></td>
+<td width="50%"><img src="docs/images/demo-susanoo.gif" alt="Tulang rusuk Susanoo dan aura ungu" /></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/demo-amaterasu.gif" alt="Api hitam Amaterasu" /></td>
+<td width="50%"><img src="docs/images/demo-hachimon.gif" alt="Aura dan uap Delapan Gerbang" /></td>
+</tr>
+<tr>
 <td colspan="2" align="center"><img src="docs/images/demo-chidori.gif" width="50%" alt="Tombak petir Chidori Eisō" /></td>
 </tr>
 </table>
@@ -197,7 +234,7 @@ Selama klon Tajū masih ada (bawaan 12 detik), keluarkan jutsu tangan apa pun: R
 
 | | |
 |---|---|
-| 📜 **Gulungan Jutsu** | Ke-13 jutsu dan kombo lengkap dengan kanji, romaji, nama, gestur, dan ilustrasi. Keluarkan jutsu yang sama 3 kali untuk menguasainya; pantau progresmu menuju 13/13. |
+| 📜 **Gulungan Jutsu** | Ke-17 jutsu dan kombo lengkap dengan kanji, romaji, nama, gestur, dan ilustrasi. Keluarkan jutsu yang sama 3 kali untuk menguasainya; pantau progresmu menuju 17/17. |
 | ⏱️ **Ujian Chūnin** | Lima jutsu acak melawan waktu. Peringkat S (< 25 dtk), A (< 40 dtk), B (< 60 dtk), atau C, dan rekor terbaikmu tersimpan. |
 | 🎓 **Tutorial pertama kali** | Telapak kanan → telapak kiri → segel silang → buka Gulungan. Setiap langkah maju begitu jutsu terpicu. |
 | 📸 **Foto & video** | Satu ketukan untuk PNG dengan watermark kecil 忍術, atau rekam video hingga 30 detik lengkap dengan suara. Di HP, menu berbagi langsung terbuka. |
@@ -260,7 +297,7 @@ Kamu tidak butuh kamera (atau orang) untuk melihat setiap jutsu:
 
 | URL | Isinya |
 |---|---|
-| `/?sim=1` | Ruangan, tubuh, tangan, dan wajah sintetis (pengganti kamera dan model MediaPipe) menggerakkan mesin gestur dan renderer yang asli. Tombol **1–0** memicu jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **K** kombo. |
+| `/?sim=1` | Ruangan, tubuh, tangan, dan wajah sintetis (pengganti kamera dan model MediaPipe) menggerakkan mesin gestur dan renderer yang asli. Tombol **1–0** memicu jutsu 1–10, **S** / **M** Sharingan / Mangekyō, **P** Shinra Tensei, **V** Kamui, **T** Amaterasu, **U** Susanoo, **I** Kirin, **G** Hachimon, **K** kombo. |
 | `/?sim=1&debug=0` | Sama, tanpa panel debug (untuk screenshot bersih). |
 | `/?debug=1` (atau ketuk logo 忍 lima kali) | Overlay kerangka, label pose dan sisi tangan, normal telapak, tekukan jari, FPS, waktu per frame, waktu inferensi tiap model, state setiap jutsu, dan **perekam landmark** yang mengunduh fixture JSON untuk tes regresi. |
 

@@ -14,6 +14,9 @@ export interface FaceResult {
   irisR: number;
   /** Eye closure: mean of the eyeBlinkLeft / eyeBlinkRight blendshapes (0 open … 1 closed). */
   blink: number;
+  /** Per eye (eyeBlinkLeft / eyeBlinkRight): a wink closes only one. */
+  blinkL: number;
+  blinkR: number;
 }
 
 /**
@@ -60,7 +63,16 @@ export class FaceTracker {
     this.lastMs = performance.now() - t0;
     const face = r.faceLandmarks[0];
     if (!face || face.length < 15)
-      return { present: false, jawOpen: 0, mouth: null, eyes: null, irisR: 0, blink: 0 };
+      return {
+        present: false,
+        jawOpen: 0,
+        mouth: null,
+        eyes: null,
+        irisR: 0,
+        blink: 0,
+        blinkL: 0,
+        blinkR: 0,
+      };
     const shapes = r.faceBlendshapes[0]?.categories ?? [];
     const score = (name: string) => shapes.find((c) => c.categoryName === name)?.score ?? 0;
     const a = face[13]!;
@@ -85,6 +97,8 @@ export class FaceTracker {
       eyes,
       irisR,
       blink: (score('eyeBlinkLeft') + score('eyeBlinkRight')) / 2,
+      blinkL: score('eyeBlinkLeft'),
+      blinkR: score('eyeBlinkRight'),
     };
   }
 

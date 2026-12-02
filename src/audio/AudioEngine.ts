@@ -3,7 +3,8 @@
  * Graph: voices → category bus (loops / sfx / ui) → master → compressor →
  * speakers, plus a MediaStreamDestination tap for video recording.
  */
-export type LoopName = 'rasengan' | 'chidori' | 'eiso' | 'odama' | 'fire' | 'chakra' | 'kamui';
+export type LoopName =
+  'rasengan' | 'chidori' | 'eiso' | 'odama' | 'fire' | 'chakra' | 'kamui' | 'amaterasu' | 'susanoo' | 'gates';
 export type ShotName =
   | 'poof'
   | 'bigPoof'
@@ -19,7 +20,11 @@ export type ShotName =
   | 'shutter'
   | 'chime'
   | 'sharingan'
-  | 'shinra';
+  | 'shinra'
+  | 'thunder'
+  | 'gates'
+  | 'susanoo'
+  | 'amaterasu';
 
 type Ctx = AudioContext;
 
@@ -38,6 +43,9 @@ const LOOP_GAIN: Record<LoopName, number> = {
   fire: 0.6,
   chakra: 0.28,
   kamui: 0.42,
+  amaterasu: 0.5,
+  susanoo: 0.34,
+  gates: 0.4,
 };
 
 export class AudioEngine {
@@ -306,6 +314,57 @@ export class AudioEngine {
         w.connect(hp).connect(gain(0.18)).connect(out);
         break;
       }
+      case 'amaterasu': {
+        // Black fire: a low, smothered roar, sparse crackle and an ominous beating hum.
+        const n = this.noise(ctx, b.brown);
+        sources.push(n);
+        n.connect(filter('lowpass', 260, 0.7))
+          .connect(gain(1.6))
+          .connect(out);
+        const c = this.noise(ctx, b.fire, 0.8);
+        sources.push(c);
+        c.connect(filter('bandpass', 700, 0.8))
+          .connect(gain(0.6))
+          .connect(out);
+        osc('sine', 46).connect(gain(0.22)).connect(out);
+        osc('sine', 49).connect(gain(0.22)).connect(out);
+        break;
+      }
+      case 'susanoo': {
+        // A deep drone with a faint choir-like chord swelling on top.
+        const lp = filter('lowpass', 260, 1);
+        osc('sawtooth', 41.2).connect(lp);
+        osc('sawtooth', 61.7).connect(lp);
+        lp.connect(gain(0.3)).connect(out);
+        const pad = gain(0.05);
+        for (const f of [330, 392, 494]) osc('sine', f).connect(pad);
+        lfo(0.25, 0.04, pad.gain);
+        pad.connect(out);
+        const p = this.noise(ctx, b.pink);
+        sources.push(p);
+        const bp = filter('bandpass', 500, 1.2);
+        lfo(0.3, 180, bp.frequency);
+        p.connect(bp).connect(gain(0.4)).connect(out);
+        break;
+      }
+      case 'gates': {
+        // Roaring steam: swept pink noise, a low rumble and a growl.
+        const p = this.noise(ctx, b.pink);
+        sources.push(p);
+        const bp = filter('bandpass', 1100, 1.2);
+        lfo(0.5, 400, bp.frequency);
+        p.connect(bp).connect(gain(1.0)).connect(out);
+        const n = this.noise(ctx, b.brown);
+        sources.push(n);
+        n.connect(filter('lowpass', 300, 0.8))
+          .connect(gain(1.0))
+          .connect(out);
+        osc('sawtooth', 55)
+          .connect(filter('lowpass', 200, 1))
+          .connect(gain(0.15))
+          .connect(out);
+        break;
+      }
       case 'chakra': {
         const a = osc('sawtooth', 55);
         const c = osc('sawtooth', 82.5);
@@ -490,6 +549,42 @@ export class AudioEngine {
         src(b.white, 0.9)
           .connect(filter('bandpass', 2400, 300, 0.8, 1.6))
           .connect(env(0.5, 0.02, 0.8));
+        break;
+      }
+      case 'thunder': {
+        // Kirin: a sharp crack, then a long rolling rumble.
+        src(b.white, 0.35)
+          .connect(filter('highpass', 1500, 400, 0.25, 0.8))
+          .connect(env(1.0, 0.002, 0.3));
+        src(b.brown, 2.6)
+          .connect(filter('lowpass', 500, 80, 2.4, 0.7))
+          .connect(env(1.0, 0.05, 2.6));
+        osc('sine', 60, 28, 1.8).connect(env(0.8, 0.01, 1.9));
+        break;
+      }
+      case 'gates': {
+        // A gate bursting open: a deep boom and a rising rush of air.
+        osc('sine', 80, 30, 1.2).connect(env(1.0, 0.01, 1.3));
+        src(b.pink, 0.9)
+          .connect(filter('bandpass', 300, 2500, 0.8, 1.4))
+          .connect(env(0.6, 0.6, 0.3));
+        break;
+      }
+      case 'susanoo': {
+        // A colossus taking shape: a sub boom, a metallic resonance and a whoosh.
+        osc('sine', 55, 25, 1.6).connect(env(1.0, 0.02, 1.7));
+        osc('triangle', 220, 208, 1.4).connect(env(0.15, 0.05, 1.4));
+        src(b.white, 0.8)
+          .connect(filter('bandpass', 600, 2400, 0.7, 1.8))
+          .connect(env(0.45, 0.3, 0.45));
+        break;
+      }
+      case 'amaterasu': {
+        // Ignition: a smothered whump.
+        src(b.brown, 0.8)
+          .connect(filter('lowpass', 800, 150, 0.7, 0.8))
+          .connect(env(0.9, 0.02, 0.8));
+        osc('sine', 90, 40, 0.5).connect(env(0.6, 0.01, 0.55));
         break;
       }
       case 'chime': {

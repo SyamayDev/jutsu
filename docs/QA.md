@@ -176,9 +176,40 @@ Lakukan dengan kamera depan, cermin aktif, pencahayaan normal. Ulangi sekali di 
 - [ ] **Sharingan** — pejamkan kedua mata ±1 dtk lalu buka: iris berubah merah dengan tiga tomoe yang berputar, menempel di
       mata saat kepala bergerak, cincin merah + judul 写輪眼. Pejamkan ≥ 2 dtk → **Mangekyō** (pola baling-baling). Berkedip biasa
       **tidak** memicu. Catat jika menunduk ke keyboard ±1 dtk lalu menatap layar ikut memicu (kemungkinan salah deteksi).
-- [ ] **Shinra Tensei** — dorong kedua telapak terbuka ke kamera (selebar bahu): gelombang kejut melengkungkan gambar saat
-      menyapu layar, puing beterbangan, layar bergetar, satu kilat lembut. Melambaikan dua tangan biasa (bukan menghadap kamera
-      sejajar) tidak memicu.
+- [ ] **Shinra Tensei** — (diganti di §11: telapak sejajar bahu, lalu dorong ke depan.)
 - [ ] **Kamui** — tunjuk dengan telunjuk kanan: pusaran ungu terbuka di ujung jari, gambar di sekitarnya terpelintir dan
       tersedot; turunkan jari → pusaran menutup. Menunjuk sekilas (< 0,3 dtk) tidak memicu.
 - [ ] Top bar di depan dinding terang: tombol ID/EN dan ikon tetap terbaca jelas.
+
+## 11. Pembaruan kedua (1 Des 2026): kanan/kiri, Shinra, Kage Bunshin, Ōdama, Tajū, jutsu baru
+
+Buka panel debug (`?debug=1` atau ketuk logo 5 kali): baris **identity** menunjukkan setiap tangan yang dilacak
+(`r3.2` = kanan dengan keyakinan 3,2; `l-5.0` = kiri) dan chip HUD menunjukkan "Kanan/Kiri".
+
+- [ ] **Kanan/kiri tidak tertukar** — angkat tangan **kanan** di samping wajah: chip "Kanan" langsung menyala dan tetap
+      "Kanan" selama 30 dtk sambil tangan digerakkan, dibuka-tutup, dan diputar. Ulangi dengan tangan kiri. Tidak boleh ada
+      kedipan ke sisi lain, termasuk di frame-frame pertama saat tangan baru muncul.
+- [ ] Angkat tangan kanan, turunkan, lalu angkat tangan **kiri** di tempat yang sama dengan cepat → terbaca "Kiri".
+- [ ] Silangkan kedua tangan untuk Kage Bunshin, lalu lepas: sisi tetap benar sebelum, selama, dan sesudah segel.
+- [ ] Kamera belakang (mode cermin OFF): orang yang difoto mengangkat tangan kanannya → terbaca "Kanan".
+- [ ] Wajah tidak terlihat (mis. kamera menghadap dada): sisi tetap ditentukan dari posisi badan (mask) — catat jika salah.
+- [ ] **Tutorial** — langkah 1 (telapak kanan) maju dengan tangan kanan, langkah 2 (telapak kiri) maju dengan tangan kiri
+      setelah tangan kanan diturunkan, langkah 3 dengan segel silang.
+- [ ] **Shinra Tensei** — tunjukkan kedua telapak terbuka ke kamera sejajar bahu: muncul "Dorong ke depan!"; dorong kedua
+      tangan ke arah kamera → mata berubah Rinnegan (ungu, cincin) dan gelombang kejut keluar. Menahan telapak tanpa mendorong
+      tidak memicu. Rasengan/Chidori tidak muncul saat kedua telapak terbuka.
+- [ ] **Kage Bunshin** — segel silang (+ atau ×) terpicu dalam ±0,2 dtk, juga saat jari saling menutupi; tahan 2,5 dtk →
+      Tajū tanpa putus.
+- [ ] **Tajū** — setelah judul 多重影分身の術 muncul, klon langsung bertambah (Rendah 4, Sedang 6, Tinggi 8) walau segel
+      dilepas.
+- [ ] **Ōdama** — angkat kedua tangan bersamaan dengan telapak saling berhadapan (miring ke samping): Ōdama muncul tanpa
+      Rasengan/Chidori lebih dulu. Coba juga dengan telapak agak menghadap kamera (±45°): yang muncul Ōdama atau "Dorong ke
+      depan!" (Shinra), bukan Rasengan/Chidori.
+- [ ] **Amaterasu** — Mangekyō dulu (pejamkan mata 2 dtk lalu buka), lalu kedipkan **satu** mata ±0,5 dtk → api hitam di bawah
+      layar 6 dtk. Kedipan biasa (dua mata) tidak memicu. Catat jika mengedip satu mata sulit terbaca (nilai blinkL/blinkR).
+- [ ] **Susanoo** — Mangekyō dulu, lalu dua kepalan berdekatan → aura ungu + tulang rusuk; tanpa Mangekyō dua kepalan tetap
+      Mode Chakra. Dua kepalan lagi mengakhiri Susanoo.
+- [ ] **Kirin** — Chidori (telapak kiri), lalu angkat tangan kiri ke atas kepala (di atas mata) dan tahan ±0,4 dtk → awan badai,
+      petir raksasa dari langit ke tanah, getar, guntur. Chidori biasa setinggi bahu tidak memicu.
+- [ ] **Hachimon Tonkō** — acungkan jempol (tangan mana pun) ±0,5 dtk → aura hijau, kulit memerah, uap. Kepalan biasa dan
+      jempol ke samping tidak memicu; dua kepalan berdekatan tetap Mode Chakra.

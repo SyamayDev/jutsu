@@ -4,6 +4,7 @@ import { BILLBOARD_VERT, RING_FRAG } from '../render/shaders/rasengan';
 import { presence, toWorld, type FxContext, type JutsuEffect } from './Jutsu';
 
 const RED = new THREE.Color(1.0, 0.12, 0.1);
+const VIOLET = new THREE.Color(0.7, 0.55, 1.0);
 /** The drawn iris is slightly larger than the measured one so the pattern reads at webcam size. */
 const IRIS_BOOST = 1.18;
 const RING_S = 0.5;
@@ -19,7 +20,8 @@ interface Eye {
  * Sharingan / Mangekyō Sharingan: the irises turn red with three spinning
  * tomoe (or the Mangekyō pinwheel), with a red glint and glow. They follow the
  * tracked irises (smoothed) and fade when the face leaves the view. Awakening
- * sends a red ring wave from each eye.
+ * sends a red ring wave from each eye. During Shinra Tensei (without the
+ * Sharingan) the same eyes show the Rinnegan.
  */
 export class Sharingan implements JutsuEffect {
   private readonly mat: THREE.ShaderMaterial;
@@ -31,10 +33,11 @@ export class Sharingan implements JutsuEffect {
   private ringT = -1;
   private shownSince = -1;
   private shownSub = '';
+  private rinneSince = -1;
 
   constructor(scene: THREE.Scene) {
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uMangekyo: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uMode: { value: 0 } },
       vertexShader: BILLBOARD_VERT,
       fragmentShader: EYE_FRAG,
       transparent: true,
@@ -69,16 +72,25 @@ export class Sharingan implements JutsuEffect {
   }
 
   update(ctx: FxContext): void {
-    const j = ctx.frame.jutsu.sharingan;
-    const vis = presence(j, ctx.now, 0.25, 0.6);
+    const sh = ctx.frame.jutsu.sharingan;
+    const st = ctx.frame.jutsu.shinraTensei;
+    const rinnegan = sh.phase !== 'active' && sh.phase !== 'releasing';
+    const j = rinnegan ? st : sh;
+    const vis = rinnegan ? presence(st, ctx.now, 0.2, 0.7) : presence(sh, ctx.now, 0.25, 0.6);
+    if (rinnegan && st.phase === 'active' && st.since !== this.rinneSince) {
+      this.rinneSince = st.since;
+      this.ringT = 0;
+      this.ringMat.uniforms.uColor!.value.copy(VIOLET);
+    }
     const face = ctx.frame.face;
     const eyes = face.present ? face.eyes : null;
     // Follow the face; fade out while it is out of view.
     this.faceAlpha += ((eyes ? 1 : 0) - this.faceAlpha) * (1 - Math.exp(-ctx.dt * 8));
-    if (j.phase === 'active' && (j.since !== this.shownSince || j.sub !== this.shownSub)) {
+    if (!rinnegan && j.phase === 'active' && (j.since !== this.shownSince || j.sub !== this.shownSub)) {
       this.shownSince = j.since;
       this.shownSub = j.sub;
       this.ringT = 0;
+      this.ringMat.uniforms.uColor!.value.copy(RED);
       ctx.title(j.sub === 'mangekyo' ? 'mangekyo' : 'sharingan');
       ctx.audio.play('sharingan');
       ctx.vibrate(40);
@@ -112,7 +124,7 @@ export class Sharingan implements JutsuEffect {
     const u = this.mat.uniforms;
     u.uTime!.value = ctx.time;
     u.uAlpha!.value = alpha;
-    u.uMangekyo!.value = j.sub === 'mangekyo' ? 1 : 0;
+    u.uMode!.value = rinnegan ? 2 : j.sub === 'mangekyo' ? 1 : 0;
     const size = this.irisR * IRIS_BOOST * 2.5;
     if (this.ringT >= 0) this.ringT += ctx.dt;
     const ringP = this.ringT >= 0 ? Math.min(1, this.ringT / RING_S) : 1;
@@ -131,7 +143,7 @@ export class Sharingan implements JutsuEffect {
         y: e.pos.y,
         radius: this.irisR * 7,
         intensity: 0.22 * alpha,
-        color: RED,
+        color: rinnegan ? VIOLET : RED,
       });
     }
   }

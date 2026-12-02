@@ -8,7 +8,7 @@ export const GESTURE = {
   FINGER_STAY_STRAIGHT_MAX: 75,
   FINGER_STAY_CURLED_MIN: 55,
   POSE_ENTER_MS: { open: 120, fist: 180, two: 150, point: 150 },
-  HOLD_MS: { cross: 250, ram: 350, tiger: 350, fists: 700, ball: 200, push: 300 },
+  HOLD_MS: { cross: 200, ram: 350, tiger: 350, fists: 700, ball: 200, push: 200 },
   TAJU_HOLD_MS: 2500,
   EXIT_GRACE_MS: 250,
   // Tracking drop-outs: the effect stays (full strength for the first 40 %), then fades.
@@ -40,8 +40,24 @@ export const GESTURE = {
     closed: 0.55,
     open: 0.3,
   },
-  // Shinra Tensei: both open palms pushed toward the camera.
-  SHINRA: { durationMs: 1600, cooldownMs: 3000 },
+  // Shinra Tensei: both open palms shown at shoulder level (HOLD_MS.push), then pushed toward the
+  // camera: within pushWindowMs both hands grow ≥ growEach and on average ≥ grow.
+  SHINRA: {
+    durationMs: 1600,
+    cooldownMs: 3000,
+    pushWindowMs: 600,
+    pushGraceMs: 350,
+    grow: 1.15,
+    growEach: 1.08,
+  },
+  // Amaterasu: while the Mangekyō is on, wink (one eye closed, the other open) for winkMs.
+  AMATERASU: { winkMs: 300, durationMs: 6000, cooldownMs: 4000, closed: 0.5, open: 0.3, diff: 0.3 },
+  // Susanoo: the two-fist seal while the Mangekyō is on (instead of Chakra Mode).
+  SUSANOO: { durationMs: 12000, cooldownMs: 5000 },
+  // Kirin: with Chidori in the left hand, raise it above the eyes and hold.
+  KIRIN: { holdMs: 350, durationMs: 2600, cooldownMs: 3000 },
+  // Hachimon Tonkō: thumbs up (either hand), held.
+  HACHIMON: { holdMs: 500, durationMs: 12000, cooldownMs: 5000 },
   KAWARIMI: { durationMs: 5000, cooldownMs: 2000 },
   CLONES: { persistMs: 12000, waveIntervalMs: 600, delayStepMs: 120 },
   CHAKRA: { durationMs: 15000, cooldownMs: 5000, buffScale: 1.35 },
@@ -70,6 +86,8 @@ export interface Timing {
   handHold: number;
   katonHold: number;
   kamuiHold: number;
+  kirinHold: number;
+  hachimonHold: number;
   tajuHold: number;
 }
 
@@ -83,6 +101,8 @@ export function timingFor(sensitivity: Sensitivity): Timing {
     handHold: Math.round(GESTURE.HAND_HOLD_MS * f),
     katonHold: Math.round(GESTURE.KATON.signHoldMs * f),
     kamuiHold: Math.round(GESTURE.KAMUI.holdMs * f),
+    kirinHold: Math.round(GESTURE.KIRIN.holdMs * f),
+    hachimonHold: Math.round(GESTURE.HACHIMON.holdMs * f),
     // The Tajū threshold is a jutsu definition (2.5 s), not a sensitivity knob.
     tajuHold: GESTURE.TAJU_HOLD_MS,
   };

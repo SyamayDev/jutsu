@@ -93,6 +93,14 @@ test.describe('Simulator triggers every seal and hand pose (M2)', () => {
     const kb = tr.find((x) => x.id === 'kageBunshin' && x.phase === 'active')!;
     const tj = tr.find((x) => x.id === 'taju' && x.phase === 'active')!;
     expect(tj.t - kb.t).toBeGreaterThan(2000);
+    // Kage Bunshin shows two clones; Tajū multiplies them right away (cap 4 / 6 / 8 per tier).
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __NINJUTSU__: { effects: { clones: number } } }).__NINJUTSU__.effects
+          .clones >= 4,
+      null,
+      { timeout: 3000 },
+    );
   });
 
   test('keys 1, 3, 4, V → one-hand jutsu; key 2 → throw', async ({ page }) => {
@@ -131,6 +139,23 @@ test.describe('Simulator triggers every seal and hand pose (M2)', () => {
       [],
     );
   });
+
+  for (const [key, id] of [
+    ['t', 'amaterasu'],
+    ['u', 'susanoo'],
+    ['i', 'kirin'],
+    ['g', 'hachimon'],
+  ] as const) {
+    test(`key ${key.toUpperCase()} → ${id}`, async ({ page }) => {
+      const since = await play(page, key);
+      await waitActive(page, id, since);
+      const tr = await transitions(page, since);
+      // With the Mangekyō on, two fists call Susanoo, not Chakra Mode.
+      if (id === 'susanoo') expect(tr.filter((x) => x.id === 'chakra' && x.phase === 'active')).toEqual([]);
+      // Kirin turns the Chidori into the strike.
+      if (id === 'kirin') expect(tr.some((x) => x.id === 'chidori' && x.phase === 'active')).toBe(true);
+    });
+  }
 
   test('keys S and M → Sharingan / Mangekyō from closed eyes', async ({ page }) => {
     const since = await play(page, 's');

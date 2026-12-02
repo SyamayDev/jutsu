@@ -20,7 +20,7 @@ async function heapMB(page: Page): Promise<number> {
 }
 
 /** Every jutsu, one after another (K needs the Tajū clones of 6 to still be around). */
-const ORDER = ['1', '3', '4', 'v', '5', '8', '2', '6', 'k', '9', '0', 'p', 's', '7'];
+const ORDER = ['1', '3', '4', 'v', '5', '8', '2', '6', 'k', '9', '0', 'p', 's', 'i', 'g', 't', 'u', '7'];
 
 /** Plays one simulator scenario and waits until its hands are down again. */
 async function playScenario(page: Page, key: string): Promise<void> {

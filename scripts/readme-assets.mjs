@@ -330,6 +330,10 @@ const STILLS = [
   ['sharingan', 'm', 1600, undefined, 'mangekyo'],
   ['shinraTensei', 'p', 520],
   ['kamui', 'v', 1300],
+  ['amaterasu', 't', 1500],
+  ['susanoo', 'u', 1600],
+  ['kirin', 'i', 950],
+  ['hachimon', 'g', 1700],
   ['combo', 'k', 1300],
 ];
 
@@ -462,10 +466,15 @@ const CLIPS = [
   ['demo-kamui', 'v', [480, 270], 2600, 300],
   ['demo-kawarimi', '7', [480, 270], 3600, 200],
   ['demo-chakra', '0', [480, 270], 3000, 300],
+  ['demo-kirin', 'i', [480, 270], 2400, 600],
+  ['demo-susanoo', 'u', [480, 270], 2600, 3100],
+  ['demo-amaterasu', 't', [480, 270], 2600, 3100],
+  ['demo-hachimon', 'g', [480, 270], 2400, 400],
 ];
 
 if (want('gifs')) {
   for (const [name, key, [w, h], ms, lead] of CLIPS) {
+    if (!pick('gifs', name)) continue;
     const page = await newPage({
       width: w,
       height: h,

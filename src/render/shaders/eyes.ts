@@ -1,14 +1,15 @@
 /**
- * Sharingan iris on a camera-facing quad (half-size = 1.25 iris radii): a red
- * iris with a dark limbal ring and pupil, three tomoe circling on a thin ring
- * (uMangekyo = 0) or three black pinwheel blades (uMangekyo = 1), plus a red
- * glow just outside the iris. Premultiplied alpha: the iris covers the real
- * eye, the glow adds light around it.
+ * Dōjutsu iris on a camera-facing quad (half-size = 1.25 iris radii), by
+ * uMode: 0 = Sharingan (red iris, dark limbal ring and pupil, three tomoe
+ * circling on a thin ring), 1 = Mangekyō (three black pinwheel blades),
+ * 2 = Rinnegan (pale violet iris with dark concentric rings), plus a glow just
+ * outside the iris. Premultiplied alpha: the iris covers the real eye, the
+ * glow adds light around it.
  */
 export const EYE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uAlpha;
-uniform float uMangekyo;
+uniform float uMode;
 varying vec2 vUv;
 const float PI = 3.14159265;
 
@@ -31,12 +32,29 @@ void main() {
   float r = length(p);
   float th = atan(p.y, p.x);
   float iris = 1.0 - smoothstep(0.95, 1.02, r);
+  if (uMode > 1.5) {
+    // Rinnegan: rippled rings around a small pupil.
+    vec3 lav = mix(vec3(0.86, 0.8, 1.0), vec3(0.6, 0.5, 0.88), smoothstep(0.1, 1.0, r));
+    float rings = 0.0;
+    for (int i = 1; i <= 4; i++) {
+      float rr = float(i) * 0.21;
+      rings = max(rings, 1.0 - smoothstep(0.018, 0.04, abs(r - rr)));
+    }
+    float rp = 1.0 - smoothstep(0.09, 0.13, r);
+    float rl = smoothstep(0.88, 0.97, r);
+    vec3 rc = mix(lav, vec3(0.12, 0.08, 0.2), clamp(max(rings * 0.85, max(rp, rl * 0.8)), 0.0, 1.0));
+    rc += vec3(1.0) * (1.0 - smoothstep(0.05, 0.1, length(p - vec2(-0.3, 0.34)))) * 0.7;
+    float rg = exp(-pow((r - 1.0) * 3.2, 2.0)) * (1.0 - iris);
+    float ra = iris * uAlpha;
+    gl_FragColor = vec4(rc * ra + vec3(0.62, 0.45, 1.2) * rg * 0.8 * uAlpha, ra);
+    return;
+  }
   vec3 red = mix(vec3(1.0, 0.07, 0.09), vec3(0.5, 0.0, 0.03), smoothstep(0.15, 1.0, r));
   float limbal = smoothstep(0.84, 0.95, r);
   float pupil = 1.0 - smoothstep(0.15, 0.2, r);
   float spin = uTime * 0.9;
   float marks = 0.0;
-  if (uMangekyo < 0.5) {
+  if (uMode < 0.5) {
     float orbit = 1.0 - smoothstep(0.012, 0.035, abs(r - 0.55));
     marks = max(orbit * 0.85, max(tomoe(p, spin), max(tomoe(p, spin + 2.0944), tomoe(p, spin + 4.1888))));
   } else {

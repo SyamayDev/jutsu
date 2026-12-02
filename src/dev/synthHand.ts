@@ -24,6 +24,8 @@ export interface SynthHandSpec {
   pitch?: number;
   /** Optional per-finger flexion scale (0 = straight, 1 = fully curled) overriding the pose. */
   flex?: Partial<Record<FingerName, number>>;
+  /** Thumb extended or tucked, overriding the pose (a thumbs-up is a fist with the thumb open). */
+  thumb?: 'open' | 'tucked';
 }
 
 export interface SynthOptions {
@@ -76,7 +78,7 @@ const rad = (d: number) => (d * Math.PI) / 180;
 function buildCanonical(spec: SynthHandSpec): Vec3[] {
   const pts: Vec3[] = new Array<Vec3>(21);
   pts[0] = { x: 0, y: 0, z: 0 };
-  const thumbOpen = spec.pose === 'open';
+  const thumbOpen = spec.thumb ? spec.thumb === 'open' : spec.pose === 'open';
   if (thumbOpen) {
     const cmc = { x: 0.019, y: -0.022, z: -0.006 };
     const dir = norm({ x: 0.7, y: -0.7, z: -0.12 });

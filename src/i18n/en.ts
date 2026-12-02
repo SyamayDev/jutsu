@@ -123,9 +123,9 @@ export const en: Dict = {
   'exam.passed': 'Passed!',
 
   'tutorial.label': 'Tutorial',
-  'tutorial.step1': 'Show your right palm to the camera',
-  'tutorial.step2': 'Now your left palm',
-  'tutorial.step3': 'Cross two fingers on both hands',
+  'tutorial.step1': 'Raise your right hand beside your face, open palm toward the camera',
+  'tutorial.step2': 'Lower your right hand, then raise your left palm',
+  'tutorial.step3': 'Raise two fingers on both hands, then cross them into a plus sign',
   'tutorial.step4': 'Open the Scroll to discover more jutsu',
   'tutorial.progress': 'Step {n} of 4',
   'tutorial.skip': 'Skip',
@@ -141,6 +141,7 @@ export const en: Dict = {
   'hud.pose.unknown': '…',
   'hud.pose.none': 'not visible',
   'hud.openMouth': 'Open your mouth!',
+  'hud.pushForward': 'Push forward!',
   'hud.noFace': 'Face not in view — face the camera',
   'hud.seal.cross': 'Cross seal',
   'hud.seal.ram': 'Ram sign 未',
@@ -219,14 +220,15 @@ export const en: Dict = {
   'jutsu.taju.name': 'Multi Shadow Clone Jutsu',
   'jutsu.taju.short': 'Hold the cross seal for 2.5 s',
   'jutsu.taju.gesture':
-    'Hold the cross seal for 2.5 seconds. Clones keep multiplying and linger for a while after you release.',
+    'Hold the cross seal for 2.5 seconds: the clones multiply at once and linger for a while after you release.',
   'jutsu.kawarimi.name': 'Substitution Jutsu',
   'jutsu.kawarimi.short': 'Two fingers of both hands together',
   'jutsu.kawarimi.gesture':
     'Raise two fingers on both hands and bring them together pointing up — side by side (Tiger sign) or fingertips touching (Ram sign). You swap with a wooden log and vanish for a moment.',
   'jutsu.odama.name': 'Big Ball Rasengan',
   'jutsu.odama.short': 'Both palms facing each other',
-  'jutsu.odama.gesture': 'Hold both open palms facing each other, as if holding a big ball.',
+  'jutsu.odama.gesture':
+    'Raise both hands together with the palms facing each other (turned sideways, not toward the camera), as if holding a big ball.',
   'jutsu.katon.name': 'Fire Release: Great Fireball Jutsu',
   'jutsu.katon.short': 'Two right fingers, then open your mouth',
   'jutsu.katon.gesture':
@@ -240,13 +242,29 @@ export const en: Dict = {
     'Close both eyes for about a second, then open them: your eyes turn into the Sharingan. Keep them closed for 2 s or more for the Mangekyō Sharingan.',
   'jutsu.mangekyo.name': 'Kaleidoscope Copy Wheel Eye',
   'jutsu.shinraTensei.name': 'Almighty Push',
-  'jutsu.shinraTensei.short': 'Push both palms at the camera',
+  'jutsu.shinraTensei.short': 'Both palms at shoulder level, then push',
   'jutsu.shinraTensei.gesture':
-    'Show both open palms to the camera, shoulder-width apart, as if pushing the screen. A shockwave blasts everything around you away.',
+    'Show both open palms to the camera at shoulder level, then push them forward. Your eyes turn into the Rinnegan and a shockwave blasts everything around you away.',
   'jutsu.kamui.name': 'Authority of the Gods',
   'jutsu.kamui.short': 'Point with your right hand',
   'jutsu.kamui.gesture':
     'Point with your right index finger, the other fingers curled: a dimensional vortex opens at your fingertip and swallows its surroundings.',
+  'jutsu.amaterasu.name': 'Heavenly Black Flames',
+  'jutsu.amaterasu.short': 'With the Mangekyō on: wink one eye',
+  'jutsu.amaterasu.gesture':
+    'Awaken the Mangekyō Sharingan first (close your eyes for 2 seconds, then open them), then wink one eye and hold it for a moment: black flames that cannot be put out erupt from the bottom of the screen.',
+  'jutsu.susanoo.name': 'Tempestuous God of Valour',
+  'jutsu.susanoo.short': 'With the Mangekyō on: two fists',
+  'jutsu.susanoo.gesture':
+    'Awaken the Mangekyō Sharingan first, then make two fists close together: a giant glowing violet ribcage rises around you.',
+  'jutsu.kirin.name': 'Lightning Beast Kirin',
+  'jutsu.kirin.short': 'Chidori, then raise it above your head',
+  'jutsu.kirin.gesture':
+    'Form Chidori with your left palm, then raise your left hand above your head and hold it: storm clouds gather and a colossal bolt strikes your hand.',
+  'jutsu.hachimon.name': 'Eight Gates Formation',
+  'jutsu.hachimon.short': 'Thumbs up',
+  'jutsu.hachimon.gesture':
+    'Make a fist with one hand and raise your thumb for half a second: the chakra gates burst open — a green aura and steam pour off your body.',
   'jutsu.combo.name': 'Clone Combo',
   'jutsu.combo.short': 'Hand jutsu while clones linger',
   'jutsu.combo.gesture': 'While Multi Shadow Clones linger, cast any hand jutsu — your clones copy it.',

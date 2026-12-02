@@ -21,6 +21,24 @@ export interface CloneDraw {
   aura: number;
 }
 
+/** Colours of the silhouette aura (Chakra Mode gold, Susanoo violet, Eight Gates green). */
+export interface AuraStyle {
+  /** Flame colours, inner → outer (HDR allowed). */
+  a: THREE.Color;
+  b: THREE.Color;
+  /** Body tint multiplier. */
+  tint: THREE.Color;
+  /** Band width in px. */
+  width: number;
+}
+
+export const GOLD_AURA: AuraStyle = {
+  a: new THREE.Color(1.0, 0.8, 0.3),
+  b: new THREE.Color(1.0, 0.45, 0.08),
+  tint: new THREE.Color(1.18, 1.02, 0.7),
+  width: 14,
+};
+
 export interface LightDraw {
   x: number;
   y: number;
@@ -84,6 +102,10 @@ uniform int uLightCount;
 uniform vec4 uLight[${MAX_LIGHTS}];       // x, y, radius, intensity
 uniform vec3 uLightColor[${MAX_LIGHTS}];
 uniform float uAura;
+uniform vec3 uAuraA;
+uniform vec3 uAuraB;
+uniform vec3 uAuraTint;
+uniform float uAuraW;
 uniform vec4 uHaze;      // x, y, radius, strength
 uniform vec4 uOdama;     // x, y, radius, strength
 uniform vec4 uSwirl;     // Kamui vortex: x, y, radius, strength
@@ -111,9 +133,9 @@ float softMask(vec2 n) {
   m += maskAt(n - vec2(0.0, uMaskTexel.y)) * 0.15;
   return smoothstep(0.3, 0.7, m);
 }
-// Gold-orange flame band along the outside of the silhouette, rolling upward.
+// Flame band along the outside of the silhouette, rolling upward (colours per aura style).
 vec3 auraGlow(vec2 p, vec2 n) {
-  float r = 14.0 / uCover.z;
+  float r = uAuraW / uCover.z;
   float d = 0.0;
   for (int i = 0; i < 10; i++) {
     float a = float(i) * 0.6283;
@@ -125,7 +147,7 @@ vec3 auraGlow(vec2 p, vec2 n) {
   float band = clamp(d - body, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.6, body));
   float fl = fbm(vec2(p.x * 0.02, p.y * 0.013 + uTime * 1.7));
   float flame = band * smoothstep(0.35, 0.8, fl + band * 0.25);
-  return mix(vec3(1.0, 0.8, 0.3), vec3(1.0, 0.45, 0.08), fl) * flame * 1.15;
+  return mix(uAuraA, uAuraB, fl) * flame * 1.15;
 }
 
 void main() {
@@ -195,7 +217,7 @@ void main() {
 
   // 4) Chakra aura, effect light, tint, flash.
   if (uAura > 0.0 && uMaskOn > 0.5) {
-    col = mix(col, col * vec3(1.18, 1.02, 0.7), user * 0.13 * uAura);
+    col = mix(col, col * uAuraTint, user * 0.13 * uAura);
     col += auraGlow(sp, n) * uAura;
   }
   for (int i = 0; i < ${MAX_LIGHTS}; i++) {
@@ -259,6 +281,10 @@ export class CompositePass extends Pass {
       uLight: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
       uLightColor: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Color()) },
       uAura: { value: 0 },
+      uAuraA: { value: GOLD_AURA.a.clone() },
+      uAuraB: { value: GOLD_AURA.b.clone() },
+      uAuraTint: { value: GOLD_AURA.tint.clone() },
+      uAuraW: { value: GOLD_AURA.width },
       uHaze: { value: new THREE.Vector4() },
       uOdama: { value: new THREE.Vector4() },
       uSwirl: { value: new THREE.Vector4() },
@@ -357,8 +383,13 @@ export class CompositePass extends Pass {
     }
   }
 
-  setAura(v: number): void {
+  setAura(v: number, style: AuraStyle = GOLD_AURA): void {
     this.u.uAura!.value = v;
+    if (v <= 0) return;
+    (this.u.uAuraA!.value as THREE.Color).copy(style.a);
+    (this.u.uAuraB!.value as THREE.Color).copy(style.b);
+    (this.u.uAuraTint!.value as THREE.Color).copy(style.tint);
+    this.u.uAuraW!.value = style.width;
   }
 
   setHaze(x: number, y: number, radius: number, strength: number): void {
