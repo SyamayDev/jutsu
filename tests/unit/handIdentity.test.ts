@@ -54,7 +54,7 @@ describe('HandIdentity', () => {
     expect(frames).toBeLessThanOrEqual(3);
     // Once settled, a single wrong label no longer flips it.
     for (let i = 0; i < 20; i++) id.assign([det(x, 'right')], (t += 33), MIRRORED);
-    expect(id.assign([det(x, 'left')], (t += 33), MIRRORED)[0]!.side).toBe('right');
+    expect(id.assign([det(x, 'left')], t + 33, MIRRORED)[0]!.side).toBe('right');
   });
 
   it('two hands reported with the same label get different sides, by position', () => {
